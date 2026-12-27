@@ -232,11 +232,47 @@ export function mapUpstreamGuideError(err: unknown): {
     typeof err === 'object' && err !== null && 'status' in err
       ? Number((err as { status?: unknown }).status)
       : NaN;
+  const nameRaw =
+    typeof err === 'object' && err !== null && 'name' in err
+      ? String((err as { name?: unknown }).name ?? '').toLowerCase()
+      : '';
   const msgRaw =
     typeof err === 'object' && err !== null && 'message' in err
       ? String((err as { message?: unknown }).message ?? '')
       : '';
   const msg = msgRaw.toLowerCase();
+
+  if (
+    nameRaw === 'aborterror' ||
+    nameRaw === 'apiconnectiontimeouterror' ||
+    msg.includes('timeout') ||
+    msg.includes('timed out') ||
+    msg.includes('deadline_exceeded')
+  ) {
+    return {
+      status: 504,
+      code: 'timeout',
+      message:
+        'The guide service took too long to respond. Please try a shorter question or try again in a moment.',
+    };
+  }
+
+  if (
+    statusRaw === 404 ||
+    msg.includes('not_found') ||
+    (msg.includes('model') &&
+      (msg.includes('not found') ||
+        msg.includes('not supported') ||
+        msg.includes('is unavailable') ||
+        msg.includes('does not exist')))
+  ) {
+    return {
+      status: 502,
+      code: 'model_unavailable',
+      message:
+        'The configured AI model is currently unavailable for this guide service. Please ask the site administrator to review the model configuration.',
+    };
+  }
 
   if (
     statusRaw === 401 ||
@@ -249,24 +285,57 @@ export function mapUpstreamGuideError(err: unknown): {
       status: 503,
       code: 'upstream_auth',
       message:
-        'The guide service is temporarily unavailable because the server AI credentials need attention. Please browse the portal links directly or try again later.',
+        'The guide service is temporarily unavailable because the server AI credentials could not be authorized. Please ask the site administrator to verify GEMINI_API_KEY.',
     };
   }
 
-  if (statusRaw === 429 || msg.includes('resource_exhausted') || msg.includes('quota')) {
+  if (
+    statusRaw === 429 ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('quota') ||
+    msg.includes('rate limit')
+  ) {
     return {
       status: 429,
       code: 'upstream_quota',
       message:
-        'The guide assistant is busy right now due to rate limits. Please wait a moment and try again.',
+        'The guide assistant has temporarily reached its usage limit. Please wait a moment and try again.',
     };
   }
 
-  if (msg.includes('fetch failed') || msg.includes('econnreset') || msg.includes('timeout')) {
+  if (
+    statusRaw === 503 ||
+    msg.includes('high demand') ||
+    msg.includes('overloaded') ||
+    msg.includes('service unavailable')
+  ) {
+    return {
+      status: 503,
+      code: 'upstream_error',
+      message:
+        'The guide assistant is temporarily busy due to high demand. Please try again in a few moments.',
+    };
+  }
+
+  if (
+    msg.includes('fetch failed') ||
+    msg.includes('econnreset') ||
+    msg.includes('econnrefused') ||
+    msg.includes('enotfound')
+  ) {
     return {
       status: 503,
       code: 'network_error',
-      message: 'Could not reach the guide service right now. Please check your connection and retry.',
+      message: 'Could not reach the upstream AI service right now. Please try again shortly.',
+    };
+  }
+
+  if (statusRaw === 400 && (msg.includes('invalid_argument') || msg.includes('unsupported'))) {
+    return {
+      status: 502,
+      code: 'model_unavailable',
+      message:
+        'The guide request could not be accepted by the configured AI model. Please ask the site administrator to check the server logs.',
     };
   }
 

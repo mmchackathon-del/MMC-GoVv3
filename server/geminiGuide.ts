@@ -26,6 +26,7 @@ import type {
 } from '../src/types/civic';
 
 export const GEMINI_GUIDE_MODEL = 'gemini-helium';
+const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 
 const DIRECTORY_CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedBundle: { bundle: GuideKnowledgeBundle; expiresAt: number } | null = null;
@@ -55,21 +56,47 @@ const VALID_CATEGORIES = new Set<ServiceCategory>([
   'utilities',
 ]);
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    return null;
+function logGuideEvent(level: 'error' | 'warn', payload: Record<string, unknown>): void {
+  const line = JSON.stringify({
+    scope: 'hamro-butwal-guide',
+    ts: new Date().toISOString(),
+    ...payload,
+  });
+  if (level === 'warn') {
+    console.warn(line);
+  } else {
+    console.error(line);
   }
+}
+
+function getApiKeyStatus(): { apiKey: string | null; reason?: 'missing' | 'placeholder' } {
+  const raw = process.env.GEMINI_API_KEY;
+  if (typeof raw !== 'string') return { apiKey: null, reason: 'missing' };
+  const trimmed = raw.trim();
+  if (!trimmed) return { apiKey: null, reason: 'missing' };
+  if (trimmed === 'MY_GEMINI_API_KEY') return { apiKey: null, reason: 'placeholder' };
+  return { apiKey: trimmed };
+}
+
+function getGeminiClient(): { client: GoogleGenAI | null; reason?: 'missing' | 'placeholder' } {
+  const keyStatus = getApiKeyStatus();
+  if (!keyStatus.apiKey) {
+    return { client: null, reason: keyStatus.reason };
+  }
+  const apiKey = keyStatus.apiKey;
   if (!cachedAiClient || cachedAiClient.apiKey !== apiKey) {
     cachedAiClient = {
       apiKey,
       client: new GoogleGenAI({
         apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        httpOptions: {
+          headers: { 'User-Agent': 'aistudio-build' },
+          timeout: GEMINI_REQUEST_TIMEOUT_MS,
+        },
       }),
     };
   }
-  return cachedAiClient.client;
+  return { client: cachedAiClient.client };
 }
 
 function mapPublishedProviderRow(row: Record<string, unknown>): ServiceProvider {
@@ -504,14 +531,22 @@ export type GuideHandlerResult =
 export async function generateGuideAnswer(
   request: Required<GuideApiRequest>
 ): Promise<GuideHandlerResult> {
-  const ai = getGeminiClient();
+  const startMs = Date.now();
+  const { client: ai, reason } = getGeminiClient();
   if (!ai) {
+    logGuideEvent('error', {
+      event: 'guide_env_missing',
+      code: 'ai_unconfigured',
+      hasGeminiApiKey: false,
+      keyStatus: reason ?? 'missing',
+      model: GEMINI_GUIDE_MODEL,
+    });
     return {
       ok: false,
       status: 503,
       code: 'ai_unconfigured',
       message:
-        'Hamro Butwal Guide is not connected to Gemini yet. Please ask the site administrator to set GEMINI_API_KEY on the server, or continue browsing the portal links directly.',
+        'Hamro Butwal Guide is not configured yet. Please ensure GEMINI_API_KEY is set on the server and redeploy the site.',
     };
   }
 
@@ -522,26 +557,76 @@ export async function generateGuideAnswer(
 
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const attemptStart = Date.now();
     try {
-      const interaction = await ai.interactions.create({
-        model: GEMINI_GUIDE_MODEL,
-        input: prompt,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: 'low',
+      const interaction = await ai.interactions.create(
+        {
+          model: GEMINI_GUIDE_MODEL,
+          input: prompt,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: 'low',
+          },
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: GUIDE_RESPONSE_SCHEMA,
+          },
+          store: false,
         },
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: GUIDE_RESPONSE_SCHEMA,
-        },
-        store: false,
-      });
+        {
+          maxRetries: 0,
+          timeout: GEMINI_REQUEST_TIMEOUT_MS,
+        }
+      );
+
+      if (!interaction.output_text || !interaction.output_text.trim()) {
+        logGuideEvent('error', {
+          event: 'guide_empty_output',
+          code: 'invalid_response',
+          model: GEMINI_GUIDE_MODEL,
+          status: interaction.status ?? 'unknown',
+          durationMs: Date.now() - startMs,
+        });
+        return {
+          ok: false,
+          status: 502,
+          code: 'invalid_response',
+          message:
+            'The guide service returned an empty response. Please rephrase your question and try again.',
+        };
+      }
 
       const parsed = parseGuideJson(interaction.output_text, bundle);
       return { ok: true, data: parsed };
     } catch (err) {
       lastError = err;
+      const errStatus =
+        typeof err === 'object' && err !== null && 'status' in err
+          ? Number((err as { status?: unknown }).status)
+          : undefined;
+      const errName =
+        typeof err === 'object' && err !== null && 'name' in err
+          ? String((err as { name?: unknown }).name ?? 'Error')
+          : 'Error';
+      const errMsgSnippet =
+        typeof err === 'object' && err !== null && 'message' in err
+          ? String((err as { message?: unknown }).message ?? '')
+              .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
+              .slice(0, 240)
+          : '';
+
+      logGuideEvent(attempt === 0 && isTransientError(err) ? 'warn' : 'error', {
+        event: 'guide_upstream_error',
+        model: GEMINI_GUIDE_MODEL,
+        attempt: attempt + 1,
+        upstreamStatus: Number.isFinite(errStatus) ? errStatus : null,
+        errorName: errName,
+        errorSummary: errMsgSnippet,
+        durationMs: Date.now() - attemptStart,
+        hasGeminiApiKey: true,
+      });
+
       if (attempt === 0 && isTransientError(err)) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         continue;

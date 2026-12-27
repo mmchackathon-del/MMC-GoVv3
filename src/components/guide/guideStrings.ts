@@ -28,6 +28,10 @@ export interface GuideStrings {
   authBadgeSignedIn: string;
   authBadgeGuest: string;
   networkError: string;
+  endpointUnavailable: string;
+  invalidResponseError: string;
+  timeoutError: string;
+  serverError: string;
   rateLimitedPrefix: string;
   quickActions: {
     openReportModal: string;
@@ -74,6 +78,14 @@ export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
     authBadgeGuest: 'Guest mode · Public guidance',
     networkError:
       'Unable to reach the guide service right now. Please check your connection and try again.',
+    endpointUnavailable:
+      'The guide API endpoint is not available on this deployment. Please ask the site administrator to verify the /api/guide serverless function deployment.',
+    invalidResponseError:
+      'The guide service returned an unexpected response. Please try again in a moment.',
+    timeoutError:
+      'The guide service took too long to respond. Please try a shorter question or try again.',
+    serverError:
+      'The guide service encountered a temporary server error. Please try again in a moment.',
     rateLimitedPrefix: 'Please wait a moment before sending another question.',
     quickActions: {
       openReportModal: 'Open Report Form',
@@ -118,6 +130,14 @@ export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
     authBadgeGuest: 'अतिथि मोड · सार्वजनिक मार्गदर्शन',
     networkError:
       'अहिले गाइड सेवामा जडान हुन सकेन। कृपया इन्टरनेट जाँच गरी फेरि प्रयास गर्नुहोस्।',
+    endpointUnavailable:
+      'यो डिप्लोयमेन्टमा गाइड API एन्डपोइन्ट उपलब्ध छैन। कृपया प्रशासकलाई /api/guide डिप्लोयमेन्ट जाँच गर्न भन्नुहोस्।',
+    invalidResponseError:
+      'गाइड सेवाबाट अमान्य जवाफ प्राप्त भयो। कृपया केही क्षणपछि फेरि प्रयास गर्नुहोस्।',
+    timeoutError:
+      'गाइड सेवाबाट जवाफ आउन धेरै समय लाग्यो। कृपया छोटो प्रश्न सोध्नुहोस् वा फेरि प्रयास गर्नुहोस्।',
+    serverError:
+      'गाइड सेवामा अस्थायी सर्भर त्रुटि आयो। कृपया केही क्षणपछि फेरि प्रयास गर्नुहोस्।',
     rateLimitedPrefix: 'कृपया अर्को प्रश्न पठाउनुअघि केही क्षण पर्खनुहोस्।',
     quickActions: {
       openReportModal: 'रिपोर्ट फारम खोल्नुहोस्',

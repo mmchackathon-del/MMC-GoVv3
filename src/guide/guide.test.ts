@@ -157,6 +157,25 @@ test('mapUpstreamGuideError returns safe codes without leaking secrets', () => {
   assert.equal(quotaErr.code, 'upstream_quota');
   assert.equal(quotaErr.status, 429);
 
+  const modelNotFound = mapUpstreamGuideError({ status: 404, message: 'NOT_FOUND: model does not exist' });
+  assert.equal(modelNotFound.code, 'model_unavailable');
+  assert.equal(modelNotFound.status, 502);
+
+  const timeoutErr = mapUpstreamGuideError({ name: 'APIConnectionTimeoutError', message: 'Request timed out' });
+  assert.equal(timeoutErr.code, 'timeout');
+  assert.equal(timeoutErr.status, 504);
+
+  const busyErr = mapUpstreamGuideError({ status: 503, message: 'This model is currently experiencing high demand' });
+  assert.equal(busyErr.code, 'upstream_error');
+  assert.equal(busyErr.status, 503);
+
+  const networkErr = mapUpstreamGuideError(new Error('fetch failed'));
+  assert.equal(networkErr.code, 'network_error');
+  assert.equal(networkErr.status, 503);
+
+  const invalidArgErr = mapUpstreamGuideError({ status: 400, message: 'INVALID_ARGUMENT: unsupported parameter' });
+  assert.equal(invalidArgErr.code, 'model_unavailable');
+
   const genericErr = mapUpstreamGuideError(new Error('internal stack trace'));
   assert.equal(genericErr.code, 'upstream_error');
   assert.ok(!genericErr.message.includes('stack trace'));

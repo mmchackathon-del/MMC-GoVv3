@@ -198,6 +198,11 @@ export function HamroButwalGuide({
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      let timedOut = false;
+      const timeoutId = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 22_000);
 
       const payload: GuideApiRequest = {
         message: question,
@@ -210,23 +215,40 @@ export function HamroButwalGuide({
       try {
         const res = await fetch('/api/guide', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
           body: JSON.stringify(payload),
           signal: controller.signal,
         });
 
-        const data = (await res.json().catch(() => null)) as
-          | GuideApiSuccessResponse
-          | GuideApiErrorResponse
-          | null;
+        const contentType = res.headers.get('content-type') ?? '';
+        const isJson = contentType.toLowerCase().includes('application/json');
+        const data = isJson
+          ? ((await res.json().catch(() => null)) as
+              | GuideApiSuccessResponse
+              | GuideApiErrorResponse
+              | null)
+          : null;
 
         if (!res.ok) {
-          const errMessage =
-            data && 'error' in data && typeof data.error === 'string'
-              ? data.error
-              : res.status === 429
-                ? strings.rateLimitedPrefix
-                : strings.networkError;
+          let errMessage: string;
+          if (data && 'error' in data && typeof data.error === 'string' && data.error.trim()) {
+            errMessage = data.error;
+          } else if (res.status === 404 || res.status === 405 || !isJson) {
+            errMessage =
+              res.status === 504 ? strings.timeoutError : strings.endpointUnavailable;
+          } else if (res.status === 429) {
+            errMessage = strings.rateLimitedPrefix;
+          } else if (res.status === 504) {
+            errMessage = strings.timeoutError;
+          } else if (res.status >= 500) {
+            errMessage = strings.serverError;
+          } else {
+            errMessage = strings.invalidResponseError;
+          }
+
           setMessages((prev) => [
             ...prev,
             {
@@ -240,13 +262,27 @@ export function HamroButwalGuide({
           return;
         }
 
-        if (!data || !('reply' in data)) {
+        if (!isJson) {
           setMessages((prev) => [
             ...prev,
             {
               id: `e-${Date.now()}`,
               role: 'assistant',
-              text: strings.networkError,
+              text: strings.endpointUnavailable,
+              isError: true,
+              retryQuestion: question,
+            },
+          ]);
+          return;
+        }
+
+        if (!data || !('reply' in data) || typeof data.reply !== 'string' || !data.reply.trim()) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `e-${Date.now()}`,
+              role: 'assistant',
+              text: strings.invalidResponseError,
               isError: true,
               retryQuestion: question,
             },
@@ -268,7 +304,21 @@ export function HamroButwalGuide({
           },
         ]);
       } catch (err) {
-        if ((err as { name?: string } | null)?.name === 'AbortError') return;
+        if ((err as { name?: string } | null)?.name === 'AbortError') {
+          if (timedOut) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `e-${Date.now()}`,
+                role: 'assistant',
+                text: strings.timeoutError,
+                isError: true,
+                retryQuestion: question,
+              },
+            ]);
+          }
+          return;
+        }
         setMessages((prev) => [
           ...prev,
           {
@@ -280,10 +330,23 @@ export function HamroButwalGuide({
           },
         ]);
       } finally {
+        window.clearTimeout(timeoutId);
         setLoading(false);
       }
     },
-    [currentRoute, isSignedIn, lang, loading, messages, strings.networkError, strings.rateLimitedPrefix]
+    [
+      currentRoute,
+      isSignedIn,
+      lang,
+      loading,
+      messages,
+      strings.endpointUnavailable,
+      strings.invalidResponseError,
+      strings.networkError,
+      strings.rateLimitedPrefix,
+      strings.serverError,
+      strings.timeoutError,
+    ]
   );
 
   const handleSubmit = (e: FormEvent) => {

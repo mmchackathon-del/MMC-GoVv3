@@ -67,6 +67,7 @@ async function createApp() {
 
   // Hamro Butwal Guide API endpoint (uses ONLY server-side process.env.GEMINI_API_KEY)
   app.post('/api/guide', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     const rate = ipLimiter.check(getClientKey(req));
     if (!rate.allowed) {
       res.setHeader('Retry-After', String(rate.retryAfterSeconds));
@@ -100,13 +101,32 @@ async function createApp() {
         return;
       }
       res.status(200).json(result.data);
-    } catch {
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          scope: 'hamro-butwal-guide',
+          ts: new Date().toISOString(),
+          event: 'guide_express_exception',
+          errorName: err instanceof Error ? err.name : 'Error',
+          hasGeminiApiKey: Boolean(process.env.GEMINI_API_KEY?.trim()),
+        })
+      );
       const body: GuideApiErrorResponse = {
         code: 'upstream_error',
         error: 'Something went wrong while preparing your answer. Please try again in a moment.',
       };
       res.status(500).json(body);
     }
+  });
+
+  app.all('/api/guide', (_req: Request, res: Response) => {
+    res.setHeader('Allow', 'POST, OPTIONS');
+    res.setHeader('Cache-Control', 'no-store');
+    const body: GuideApiErrorResponse = {
+      code: 'method_not_allowed',
+      error: 'Method not allowed. Use POST /api/guide.',
+    };
+    res.status(405).json(body);
   });
 
   // Return 404 JSON for any unknown /api/* path

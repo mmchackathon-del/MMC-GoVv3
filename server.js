@@ -1739,27 +1739,56 @@ function createRateLimiter(options) {
 }
 function mapUpstreamGuideError(err) {
   const statusRaw = typeof err === "object" && err !== null && "status" in err ? Number(err.status) : NaN;
+  const nameRaw = typeof err === "object" && err !== null && "name" in err ? String(err.name ?? "").toLowerCase() : "";
   const msgRaw = typeof err === "object" && err !== null && "message" in err ? String(err.message ?? "") : "";
   const msg = msgRaw.toLowerCase();
+  if (nameRaw === "aborterror" || nameRaw === "apiconnectiontimeouterror" || msg.includes("timeout") || msg.includes("timed out") || msg.includes("deadline_exceeded")) {
+    return {
+      status: 504,
+      code: "timeout",
+      message: "The guide service took too long to respond. Please try a shorter question or try again in a moment."
+    };
+  }
+  if (statusRaw === 404 || msg.includes("not_found") || msg.includes("model") && (msg.includes("not found") || msg.includes("not supported") || msg.includes("is unavailable") || msg.includes("does not exist"))) {
+    return {
+      status: 502,
+      code: "model_unavailable",
+      message: "The configured AI model is currently unavailable for this guide service. Please ask the site administrator to review the model configuration."
+    };
+  }
   if (statusRaw === 401 || statusRaw === 403 || msg.includes("api_key_invalid") || msg.includes("api key not valid") || msg.includes("permission_denied")) {
     return {
       status: 503,
       code: "upstream_auth",
-      message: "The guide service is temporarily unavailable because the server AI credentials need attention. Please browse the portal links directly or try again later."
+      message: "The guide service is temporarily unavailable because the server AI credentials could not be authorized. Please ask the site administrator to verify GEMINI_API_KEY."
     };
   }
-  if (statusRaw === 429 || msg.includes("resource_exhausted") || msg.includes("quota")) {
+  if (statusRaw === 429 || msg.includes("resource_exhausted") || msg.includes("quota") || msg.includes("rate limit")) {
     return {
       status: 429,
       code: "upstream_quota",
-      message: "The guide assistant is busy right now due to rate limits. Please wait a moment and try again."
+      message: "The guide assistant has temporarily reached its usage limit. Please wait a moment and try again."
     };
   }
-  if (msg.includes("fetch failed") || msg.includes("econnreset") || msg.includes("timeout")) {
+  if (statusRaw === 503 || msg.includes("high demand") || msg.includes("overloaded") || msg.includes("service unavailable")) {
+    return {
+      status: 503,
+      code: "upstream_error",
+      message: "The guide assistant is temporarily busy due to high demand. Please try again in a few moments."
+    };
+  }
+  if (msg.includes("fetch failed") || msg.includes("econnreset") || msg.includes("econnrefused") || msg.includes("enotfound")) {
     return {
       status: 503,
       code: "network_error",
-      message: "Could not reach the guide service right now. Please check your connection and retry."
+      message: "Could not reach the upstream AI service right now. Please try again shortly."
+    };
+  }
+  if (statusRaw === 400 && (msg.includes("invalid_argument") || msg.includes("unsupported"))) {
+    return {
+      status: 502,
+      code: "model_unavailable",
+      message: "The guide request could not be accepted by the configured AI model. Please ask the site administrator to check the server logs."
     };
   }
   return {
@@ -1771,6 +1800,7 @@ function mapUpstreamGuideError(err) {
 
 // server/geminiGuide.ts
 var GEMINI_GUIDE_MODEL = "gemini-helium";
+var GEMINI_REQUEST_TIMEOUT_MS = 15e3;
 var DIRECTORY_CACHE_TTL_MS = 5 * 60 * 1e3;
 var cachedBundle = null;
 var cachedAiClient = null;
@@ -1796,21 +1826,45 @@ var VALID_CATEGORIES = /* @__PURE__ */ new Set([
   "employment_business",
   "utilities"
 ]);
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
-    return null;
+function logGuideEvent(level, payload) {
+  const line = JSON.stringify({
+    scope: "hamro-butwal-guide",
+    ts: (/* @__PURE__ */ new Date()).toISOString(),
+    ...payload
+  });
+  if (level === "warn") {
+    console.warn(line);
+  } else {
+    console.error(line);
   }
+}
+function getApiKeyStatus() {
+  const raw = process.env.GEMINI_API_KEY;
+  if (typeof raw !== "string") return { apiKey: null, reason: "missing" };
+  const trimmed = raw.trim();
+  if (!trimmed) return { apiKey: null, reason: "missing" };
+  if (trimmed === "MY_GEMINI_API_KEY") return { apiKey: null, reason: "placeholder" };
+  return { apiKey: trimmed };
+}
+function getGeminiClient() {
+  const keyStatus = getApiKeyStatus();
+  if (!keyStatus.apiKey) {
+    return { client: null, reason: keyStatus.reason };
+  }
+  const apiKey = keyStatus.apiKey;
   if (!cachedAiClient || cachedAiClient.apiKey !== apiKey) {
     cachedAiClient = {
       apiKey,
       client: new GoogleGenAI({
         apiKey,
-        httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+        httpOptions: {
+          headers: { "User-Agent": "aistudio-build" },
+          timeout: GEMINI_REQUEST_TIMEOUT_MS
+        }
       })
     };
   }
-  return cachedAiClient.client;
+  return { client: cachedAiClient.client };
 }
 function mapPublishedProviderRow(row) {
   const rawIcon = String(row.icon_key ?? "landmark");
@@ -2118,13 +2172,21 @@ function isTransientError(err) {
   return msg.includes("fetch failed") || msg.includes("econnreset");
 }
 async function generateGuideAnswer(request) {
-  const ai = getGeminiClient();
+  const startMs = Date.now();
+  const { client: ai, reason } = getGeminiClient();
   if (!ai) {
+    logGuideEvent("error", {
+      event: "guide_env_missing",
+      code: "ai_unconfigured",
+      hasGeminiApiKey: false,
+      keyStatus: reason ?? "missing",
+      model: GEMINI_GUIDE_MODEL
+    });
     return {
       ok: false,
       status: 503,
       code: "ai_unconfigured",
-      message: "Hamro Butwal Guide is not connected to Gemini yet. Please ask the site administrator to set GEMINI_API_KEY on the server, or continue browsing the portal links directly."
+      message: "Hamro Butwal Guide is not configured yet. Please ensure GEMINI_API_KEY is set on the server and redeploy the site."
     };
   }
   const bundle = await getServerKnowledgeBundle();
@@ -2133,25 +2195,60 @@ async function generateGuideAnswer(request) {
   const prompt = buildUserPrompt({ request, bundle, flaggedInjection });
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    const attemptStart = Date.now();
     try {
-      const interaction = await ai.interactions.create({
-        model: GEMINI_GUIDE_MODEL,
-        input: prompt,
-        system_instruction: systemInstruction,
-        generation_config: {
-          thinking_level: "low"
+      const interaction = await ai.interactions.create(
+        {
+          model: GEMINI_GUIDE_MODEL,
+          input: prompt,
+          system_instruction: systemInstruction,
+          generation_config: {
+            thinking_level: "low"
+          },
+          response_format: {
+            type: "text",
+            mime_type: "application/json",
+            schema: GUIDE_RESPONSE_SCHEMA
+          },
+          store: false
         },
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: GUIDE_RESPONSE_SCHEMA
-        },
-        store: false
-      });
+        {
+          maxRetries: 0,
+          timeout: GEMINI_REQUEST_TIMEOUT_MS
+        }
+      );
+      if (!interaction.output_text || !interaction.output_text.trim()) {
+        logGuideEvent("error", {
+          event: "guide_empty_output",
+          code: "invalid_response",
+          model: GEMINI_GUIDE_MODEL,
+          status: interaction.status ?? "unknown",
+          durationMs: Date.now() - startMs
+        });
+        return {
+          ok: false,
+          status: 502,
+          code: "invalid_response",
+          message: "The guide service returned an empty response. Please rephrase your question and try again."
+        };
+      }
       const parsed = parseGuideJson(interaction.output_text, bundle);
       return { ok: true, data: parsed };
     } catch (err) {
       lastError = err;
+      const errStatus = typeof err === "object" && err !== null && "status" in err ? Number(err.status) : void 0;
+      const errName = typeof err === "object" && err !== null && "name" in err ? String(err.name ?? "Error") : "Error";
+      const errMsgSnippet = typeof err === "object" && err !== null && "message" in err ? String(err.message ?? "").replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED]").slice(0, 240) : "";
+      logGuideEvent(attempt === 0 && isTransientError(err) ? "warn" : "error", {
+        event: "guide_upstream_error",
+        model: GEMINI_GUIDE_MODEL,
+        attempt: attempt + 1,
+        upstreamStatus: Number.isFinite(errStatus) ? errStatus : null,
+        errorName: errName,
+        errorSummary: errMsgSnippet,
+        durationMs: Date.now() - attemptStart,
+        hasGeminiApiKey: true
+      });
       if (attempt === 0 && isTransientError(err)) {
         await new Promise((resolve) => setTimeout(resolve, 400));
         continue;
@@ -2215,6 +2312,7 @@ async function createApp() {
     next(err);
   });
   app.post("/api/guide", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     const rate = ipLimiter.check(getClientKey(req));
     if (!rate.allowed) {
       res.setHeader("Retry-After", String(rate.retryAfterSeconds));
@@ -2246,13 +2344,31 @@ async function createApp() {
         return;
       }
       res.status(200).json(result.data);
-    } catch {
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          scope: "hamro-butwal-guide",
+          ts: (/* @__PURE__ */ new Date()).toISOString(),
+          event: "guide_express_exception",
+          errorName: err instanceof Error ? err.name : "Error",
+          hasGeminiApiKey: Boolean(process.env.GEMINI_API_KEY?.trim())
+        })
+      );
       const body = {
         code: "upstream_error",
         error: "Something went wrong while preparing your answer. Please try again in a moment."
       };
       res.status(500).json(body);
     }
+  });
+  app.all("/api/guide", (_req, res) => {
+    res.setHeader("Allow", "POST, OPTIONS");
+    res.setHeader("Cache-Control", "no-store");
+    const body = {
+      code: "method_not_allowed",
+      error: "Method not allowed. Use POST /api/guide."
+    };
+    res.status(405).json(body);
   });
   app.all("/api/*", (_req, res) => {
     res.status(404).json({ error: "API endpoint not found." });

@@ -33,10 +33,15 @@ export interface GuideApiSuccessResponse {
 export type GuideErrorCode =
   | 'ai_unconfigured'
   | 'invalid_request'
+  | 'method_not_allowed'
   | 'payload_too_large'
   | 'rate_limited'
   | 'upstream_quota'
   | 'upstream_auth'
+  | 'model_unavailable'
+  | 'timeout'
+  | 'invalid_response'
+  | 'endpoint_unavailable'
   | 'upstream_error'
   | 'network_error';
 
