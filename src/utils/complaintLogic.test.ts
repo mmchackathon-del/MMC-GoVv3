@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildAttachmentStoragePath,
+  mapComplaintDbErrorCode,
   MAX_ATTACHMENT_BYTES,
   summarizeComplaintCounts,
   validateAttachmentFile,
@@ -94,4 +95,35 @@ test('summarizeComplaintCounts aggregates all 6 lifecycle statuses accurately', 
     resolved: 1,
     rejected: 1,
   });
+});
+
+test('mapComplaintDbErrorCode distinguishes auth, session, profile, inactive, validation, and network errors', () => {
+  assert.equal(
+    mapComplaintDbErrorCode({
+      code: '42501',
+      message: 'permission denied for function generate_tracking_id',
+    }),
+    'unauthorized'
+  );
+  assert.equal(
+    mapComplaintDbErrorCode({ message: 'new row violates row-level security policy' }),
+    'unauthorized'
+  );
+  assert.equal(mapComplaintDbErrorCode({ code: 'PGRST301', message: 'JWT expired' }), 'session_expired');
+  assert.equal(mapComplaintDbErrorCode({ message: 'Auth session missing!' }), 'session_expired');
+  assert.equal(
+    mapComplaintDbErrorCode({ message: 'Profile missing: no profile record found for authenticated user' }),
+    'profile_missing'
+  );
+  assert.equal(mapComplaintDbErrorCode({ code: '23503', message: 'foreign key violation' }), 'profile_missing');
+  assert.equal(
+    mapComplaintDbErrorCode({ message: 'Unauthorized: account is not active' }),
+    'account_inactive'
+  );
+  assert.equal(mapComplaintDbErrorCode({ code: '23514', message: 'check constraint failed' }), 'validation');
+  assert.equal(mapComplaintDbErrorCode({ code: 'PGRST116', message: 'Row not found' }), 'not_found');
+  assert.equal(mapComplaintDbErrorCode({ message: 'Storage bucket upload failed' }), 'upload_failed');
+  assert.equal(mapComplaintDbErrorCode({ message: 'Failed to fetch' }), 'network');
+  assert.equal(mapComplaintDbErrorCode({ message: 'Unexpected error' }), 'generic');
+  assert.equal(mapComplaintDbErrorCode(null), 'generic');
 });

@@ -612,12 +612,18 @@ export async function uploadResolutionEvidence(params: {
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, errorCode: 'unconfigured' };
 
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    return { ok: false, errorCode: 'unauthorized' };
+  }
+  const authenticatedOfficerId = authData.user.id;
+
   if (validateAttachmentFile(params.file) !== 'ok') {
     return { ok: false, errorCode: 'validation' };
   }
 
   const storagePath = buildAttachmentStoragePath(
-    params.officerId,
+    authenticatedOfficerId,
     params.complaintId,
     params.file.type
   );
@@ -637,7 +643,7 @@ export async function uploadResolutionEvidence(params: {
     .from('complaint_attachments')
     .insert({
       complaint_id: params.complaintId,
-      uploaded_by: params.officerId,
+      uploaded_by: authenticatedOfficerId,
       storage_path: storagePath,
       file_type: params.file.type as 'image/jpeg' | 'image/png' | 'image/webp',
       file_size_bytes: params.file.size,
@@ -648,7 +654,11 @@ export async function uploadResolutionEvidence(params: {
     .single();
 
   if (metaError || !meta) {
-    await supabase.storage.from(ATTACHMENT_BUCKET).remove([storagePath]);
+    try {
+      await supabase.storage.from(ATTACHMENT_BUCKET).remove([storagePath]);
+    } catch {
+      // Ignore cleanup failure; caller still receives error code
+    }
     return { ok: false, errorCode: mapManagementErrorCode(metaError) };
   }
 

@@ -193,6 +193,10 @@ export interface Phase3Translations {
       photoLimit: string;
       submitFailed: string;
       unauthorized: string;
+      sessionExpired: string;
+      profileMissing: string;
+      accountInactive: string;
+      validationFailed: string;
       network: string;
     };
   };
@@ -302,7 +306,7 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     unconfiguredBanner: {
       title: 'Supabase is not configured in this environment',
       body: 'Public browsing continues to work normally. Authentication, profile loading, and persistent citizen complaints require connecting your Supabase project first.',
-      envHint: 'Required environment variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (public anon key only). Apply the SQL migrations in supabase/migrations/ before signing in.',
+      envHint: 'Required environment variables: VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (public anon key only). Apply supabase/migrations/ and supabase/fixes/ (through 005) before signing in.',
       backHome: 'Browse Public Site',
     },
     authErrors: {
@@ -477,6 +481,10 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
         photoLimit: 'You can attach up to 4 photos per complaint.',
         submitFailed: 'Could not save your complaint. Your entries have been kept—please try again.',
         unauthorized: 'Your account is not authorized to perform this action. Please sign in again.',
+        sessionExpired: 'Your sign-in session has expired. Please sign in again and resubmit—your form entries are preserved.',
+        profileMissing: 'Your account profile could not be found in the database. Please sign out and sign in again, or contact the administrator.',
+        accountInactive: 'Your account is currently inactive or pending approval and cannot submit complaints.',
+        validationFailed: 'Please check your complaint details and attached photos (JPEG, PNG, or WebP up to 5 MB) and try again.',
         network: 'Network error while saving your complaint. Your form data is preserved.',
       },
     },
@@ -523,13 +531,13 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     },
     officerPlaceholder: {
       badge: 'Role Verified: Officer',
-      title: 'Officer Workspace (Phase 3 Foundation)',
-      subtitle: 'Role-based access and database assignment scoping are configured. Full complaint management controls arrive in Phase 4.',
+      title: 'Officer Workspace',
+      subtitle: 'Role-based access and database assignment scoping are enabled for assigned ward and department complaints.',
       assignedWardLabel: 'Assigned ward',
       departmentLabel: 'Department',
       unassignedNote: 'No specific ward or department scope assigned yet.',
-      phaseNoticeTitle: 'Not included in Phase 3',
-      phaseNoticeBody: 'No placeholder management buttons are displayed here to avoid non-functional controls. Assigned complaint queues, status transitions, and resolution workflows will be introduced in Phase 4.',
+      phaseNoticeTitle: 'Role-based access active',
+      phaseNoticeBody: 'Officers can view only assigned complaints, record field progress notes, upload resolution evidence, and submit completed work for administrator verification.',
       plannedItems: [
         'View only complaints explicitly assigned to this officer account',
         'Post verified status updates and progress notes to complaint timelines',
@@ -540,10 +548,10 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     },
     adminPlaceholder: {
       badge: 'Role Verified: Admin',
-      title: 'Admin Workspace (Phase 3 Foundation)',
-      subtitle: 'Database role verification and Row Level Security foundations are in place. Full administration tooling arrives in Phase 4.',
-      phaseNoticeTitle: 'Not included in Phase 3',
-      phaseNoticeBody: 'Management controls are intentionally omitted until Phase 4 so every visible action works end-to-end. Role promotions and officer assignments currently happen securely through Supabase SQL/Admin tools.',
+      title: 'Admin Workspace',
+      subtitle: 'Database role verification and Row Level Security protect citywide complaint management and audit records.',
+      phaseNoticeTitle: 'Role-based access active',
+      phaseNoticeBody: 'Administrators can assign complaints, verify resolutions, manage departments and officers, and review immutable audit logs.',
       plannedItems: [
         'Review citywide complaints and assign them to Officers by ward or department',
         'Approve Officer accounts and inspect audit logs for role & status changes',
@@ -592,7 +600,7 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     unconfiguredBanner: {
       title: 'यो वातावरणमा Supabase जडान गरिएको छैन',
       body: 'सार्वजनिक पृष्ठहरू सामान्य रूपमा चल्छन्। लगइन, प्रोफाइल लोड र स्थायी नागरिक गुनासो पेश गर्न पहिले Supabase प्रोजेक्ट कन्फिगर गर्नुपर्छ।',
-      envHint: 'आवश्यक वातावरण चलहरू: VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY। लगइन अघि supabase/migrations/ का SQL माइग्रेसनहरू लागू गर्नुहोस्।',
+      envHint: 'आवश्यक वातावरण चलहरू: VITE_SUPABASE_URL र VITE_SUPABASE_ANON_KEY। लगइन अघि supabase/migrations/ र supabase/fixes/ (005 सम्म) का SQL फाइलहरू लागू गर्नुहोस्।',
       backHome: 'सार्वजनिक साइट हेर्नुहोस्',
     },
     authErrors: {
@@ -767,6 +775,10 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
         photoLimit: 'अधिकतम ४ वटा तस्वीर मात्र संलग्न गर्न सकिन्छ।',
         submitFailed: 'गुनासो सुरक्षित गर्न सकिएन। तपाईंको विवरण सुरक्षित राखिएको छ—पुन: प्रयास गर्नुहोस्।',
         unauthorized: 'यो कार्य गर्न अनुमति छैन। कृपया पुन: लगइन गर्नुहोस्।',
+        sessionExpired: 'तपाईंको लगइन सत्र समाप्त भयो। कृपया पुन: लगइन गरेर पेश गर्नुहोस्—तपाईंको विवरण सुरक्षित छ।',
+        profileMissing: 'डाटाबेसमा तपाईंको प्रोफाइल फेला परेन। कृपया लगआउट गरी पुन: लगइन गर्नुहोस् वा प्रशासकलाई सम्पर्क गर्नुहोस्।',
+        accountInactive: 'तपाईंको खाता निष्क्रिय वा स्वीकृतिको प्रतीक्षामा रहेकाले गुनासो पेश गर्न मिल्दैन।',
+        validationFailed: 'कृपया गुनासो विवरण र तस्वीरहरू (JPEG, PNG वा WebP, अधिकतम ५ MB) जाँच गरी पुन: प्रयास गर्नुहोस्।',
         network: 'नेटवर्क त्रुटि। तपाईंको फारम विवरण सुरक्षित राखिएको छ।',
       },
     },
@@ -813,13 +825,13 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     },
     officerPlaceholder: {
       badge: 'प्रमाणित भूमिका: अधिकृत',
-      title: 'अधिकृत कक्ष (चरण ३ आधार)',
-      subtitle: 'भूमिका र जिम्मेवारीको सुरक्षा आधार तयार छ। पूर्ण गुनासो व्यवस्थापन चरण ४ मा आउनेछ।',
+      title: 'अधिकृत कक्ष',
+      subtitle: 'खटाइएका वडा र विभागका गुनासोहरूका लागि भूमिका-आधारित सुरक्षा लागू गरिएको छ।',
       assignedWardLabel: 'खटाइएको वडा',
       departmentLabel: 'शाखा / विभाग',
       unassignedNote: 'अहिले कुनै विशेष वडा वा विभाग खटाइएको छैन।',
-      phaseNoticeTitle: 'चरण ३ मा समावेश छैन',
-      phaseNoticeBody: 'निष्क्रिय बटन नदेखाउन यहाँ नक्कली नियन्त्रणहरू राखिएका छैनन्। खटाइएका गुनासो र समाधान कार्यप्रवाह चरण ४ मा थपिनेछ।',
+      phaseNoticeTitle: 'भूमिका-आधारित पहुँच सक्रिय',
+      phaseNoticeBody: 'अधिकृतहरूले खटाइएका गुनासोहरू मात्र हेर्न, प्रगति नोट लेख्न, प्रमाण अपलोड गर्न र प्रशासक प्रमाणीकरणका लागि समाधान पठाउन सक्छन्।',
       plannedItems: [
         'यस अधिकृतलाई खटाइएका गुनासोहरू मात्र हेर्ने',
         'स्थिति अद्यावधिक र प्रगति नोट लेख्ने',
@@ -830,10 +842,10 @@ export const PHASE3_TRANSLATIONS: Record<Language, Phase3Translations> = {
     },
     adminPlaceholder: {
       badge: 'प्रमाणित भूमिका: प्रशासक',
-      title: 'प्रशासक कक्ष (चरण ३ आधार)',
-      subtitle: 'डाटाबेस भूमिका प्रमाणीकरण र सुरक्षा नियमहरू तयार छन्। पूर्ण प्रशासन प्यानल चरण ४ मा आउनेछ।',
-      phaseNoticeTitle: 'चरण ३ मा समावेश छैन',
-      phaseNoticeBody: 'हरेक देखिने कार्य वास्तविक बनाउन चरण ४ अघि व्यवस्थापन बटनहरू राखिएका छैनन्। भूमिका परिवर्तन हाल Supabase SQL/Admin बाट सुरक्षित रूपमा गरिन्छ।',
+      title: 'प्रशासक कक्ष',
+      subtitle: 'डाटाबेस भूमिका प्रमाणीकरण र Row Level Security द्वारा नगरभरका गुनासो र अडिट लग सुरक्षित छन्।',
+      phaseNoticeTitle: 'भूमिका-आधारित पहुँच सक्रिय',
+      phaseNoticeBody: 'प्रशासकहरूले गुनासो खटाउन, समाधान प्रमाणित गर्न, शाखा र अधिकृत व्यवस्थापन गर्न र अडिट लग समीक्षा गर्न सक्छन्।',
       plannedItems: [
         'नगरभरका गुनासो हेर्ने र वडा/विभाग अनुसार अधिकृतलाई खटाउने',
         'अधिकृत खाता स्वीकृति र अडिट लग समीक्षा',

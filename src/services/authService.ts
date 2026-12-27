@@ -175,11 +175,16 @@ export async function updateAccountPassword(newPassword: string): Promise<AuthAc
  * Role, email, assigned_ward, and department are protected by DB trigger & RLS.
  */
 export async function updateProfileSafeFields(
-  userId: string,
+  _userId: string,
   input: { fullName: string; phone: string }
 ): Promise<AuthActionResult<UserProfile>> {
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, errorCode: 'unconfigured' };
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    return { ok: false, errorCode: 'session_expired' };
+  }
 
   const cleanName = input.fullName.trim().slice(0, 120);
   const cleanPhone = input.phone.trim() ? input.phone.trim().slice(0, 25) : null;
@@ -190,7 +195,7 @@ export async function updateProfileSafeFields(
       full_name: cleanName,
       phone: cleanPhone,
     })
-    .eq('id', userId)
+    .eq('id', authData.user.id)
     .select(
       'id, full_name, email, phone, avatar_url, role, account_status, assigned_ward, department, created_at, updated_at'
     )

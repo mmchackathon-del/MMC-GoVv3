@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -83,6 +84,17 @@ export function SubmitComplaintPage({
 
   const [createdRecord, setCreatedRecord] = useState<ComplaintRecord | null>(null);
   const [partialFailures, setPartialFailures] = useState<string[]>([]);
+  const photosRef = useRef<SelectedPhoto[]>([]);
+
+  useEffect(() => {
+    photosRef.current = photos;
+  }, [photos]);
+
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+    };
+  }, []);
 
   const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
     setPhotoError(null);
@@ -184,8 +196,16 @@ export function SubmitComplaintPage({
       );
 
       if (!res.ok || !res.data) {
-        if (res.errorCode === 'unauthorized') {
+        if (res.errorCode === 'session_expired') {
+          setServerError(t3.complaintForm.errors.sessionExpired);
+        } else if (res.errorCode === 'profile_missing') {
+          setServerError(t3.complaintForm.errors.profileMissing);
+        } else if (res.errorCode === 'account_inactive') {
+          setServerError(t3.complaintForm.errors.accountInactive);
+        } else if (res.errorCode === 'unauthorized') {
           setServerError(t3.complaintForm.errors.unauthorized);
+        } else if (res.errorCode === 'validation') {
+          setServerError(t3.complaintForm.errors.validationFailed);
         } else if (res.errorCode === 'network') {
           setServerError(t3.complaintForm.errors.network);
         } else {

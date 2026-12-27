@@ -17,9 +17,14 @@ import {
 
 export const ATTACHMENT_BUCKET = 'complaint-attachments';
 const SIGNED_URL_EXPIRES_SECONDS = 300; // 5 minutes short-lived URL
+const CITIZEN_COMPLAINT_COLUMNS =
+  'id, tracking_id, citizen_id, title, description, category, ward_number, location_description, latitude, longitude, status, priority, assigned_department_name, resolution_status, resolution_summary, rejection_reason, created_at, updated_at';
 
 export type ComplaintServiceErrorCode =
   | 'unconfigured'
+  | 'session_expired'
+  | 'profile_missing'
+  | 'account_inactive'
   | 'unauthorized'
   | 'validation'
   | 'network'
@@ -46,10 +51,7 @@ export async function listCitizenComplaints(options?: {
 
   const { data, error, count } = await supabase
     .from('citizen_complaints_view')
-    .select(
-      'id, tracking_id, citizen_id, title, description, category, ward_number, location_description, latitude, longitude, status, priority, assigned_department_name, resolution_status, resolution_summary, rejection_reason, created_at, updated_at',
-      { count: 'exact' }
-    )
+    .select(CITIZEN_COMPLAINT_COLUMNS, { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
@@ -73,15 +75,20 @@ export async function listCitizenComplaints(options?: {
 }
 
 export async function getCitizenDashboardSummary(
-  citizenId: string
+  _citizenId?: string
 ): Promise<ServiceResult<ComplaintSummaryCounts>> {
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, errorCode: 'unconfigured' };
 
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    return { ok: false, errorCode: 'session_expired' };
+  }
+
   const { data, error } = await supabase
     .from('complaints')
     .select('status')
-    .eq('citizen_id', citizenId);
+    .eq('citizen_id', authData.user.id);
 
   if (error) {
     return { ok: false, errorCode: mapComplaintDbErrorCode(error) };
@@ -104,9 +111,7 @@ export async function getComplaintDetailsByTrackingId(
 
   const { data: complaint, error: cError } = await supabase
     .from('citizen_complaints_view')
-    .select(
-      'id, tracking_id, citizen_id, title, description, category, ward_number, location_description, latitude, longitude, status, priority, assigned_department_name, resolution_status, resolution_summary, rejection_reason, created_at, updated_at'
-    )
+    .select(CITIZEN_COMPLAINT_COLUMNS)
     .eq('tracking_id', cleanTracking)
     .maybeSingle();
 
@@ -173,12 +178,19 @@ export async function getComplaintDetailsByTrackingId(
  * to the private storage bucket under `<citizenId>/<complaintId>/<uuid>.<ext>`.
  */
 export async function createComplaintWithAttachments(
-  citizenId: string,
+  _citizenId: string,
   input: ComplaintSubmissionInput,
   files: File[]
 ): Promise<ServiceResult<ComplaintRecord>> {
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, errorCode: 'unconfigured' };
+
+  // Always derive ownership from the live authenticated Supabase session
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    return { ok: false, errorCode: 'session_expired' };
+  }
+  const authenticatedUserId = authData.user.id;
 
   // Re-validate attachment constraints client-side before inserting
   for (const file of files) {
@@ -190,7 +202,7 @@ export async function createComplaintWithAttachments(
   const { data: inserted, error: insertError } = await supabase
     .from('complaints')
     .insert({
-      citizen_id: citizenId,
+      citizen_id: authenticatedUserId,
       title: input.title.trim(),
       category: input.category,
       ward_number: input.ward_number,
@@ -199,18 +211,22 @@ export async function createComplaintWithAttachments(
       latitude: input.latitude ?? null,
       longitude: input.longitude ?? null,
     })
-    .select('*')
+    .select(CITIZEN_COMPLAINT_COLUMNS)
     .single();
 
   if (insertError || !inserted) {
     return { ok: false, errorCode: mapComplaintDbErrorCode(insertError) };
   }
 
-  const complaint = inserted as ComplaintRecord;
+  const complaint: ComplaintRecord = {
+    ...(inserted as unknown as ComplaintRecord),
+    assigned_officer_id: null,
+    is_public: false,
+  };
   const partialUploadFailures: string[] = [];
 
   for (const file of files) {
-    const storagePath = buildAttachmentStoragePath(citizenId, complaint.id, file.type);
+    const storagePath = buildAttachmentStoragePath(authenticatedUserId, complaint.id, file.type);
     const { error: uploadError } = await supabase.storage
       .from(ATTACHMENT_BUCKET)
       .upload(storagePath, file, {
@@ -225,15 +241,19 @@ export async function createComplaintWithAttachments(
 
     const { error: metaError } = await supabase.from('complaint_attachments').insert({
       complaint_id: complaint.id,
-      uploaded_by: citizenId,
+      uploaded_by: authenticatedUserId,
       storage_path: storagePath,
       file_type: file.type as 'image/jpeg' | 'image/png' | 'image/webp',
       file_size_bytes: file.size,
     });
 
     if (metaError) {
-      // Remove orphaned object on metadata failure
-      await supabase.storage.from(ATTACHMENT_BUCKET).remove([storagePath]);
+      // Remove orphaned object on metadata failure without throwing unhandled rejections
+      try {
+        await supabase.storage.from(ATTACHMENT_BUCKET).remove([storagePath]);
+      } catch {
+        // Ignore cleanup failure; caller still receives partialUploadFailures feedback
+      }
       partialUploadFailures.push(file.name);
     }
   }

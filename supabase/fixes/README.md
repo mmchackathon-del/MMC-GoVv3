@@ -16,6 +16,7 @@ Run these files **in numerical order** on top of an already-installed Phase 3 + 
 | 2 | `002_fix_profile_role_retrieval_and_grants.sql` | Updates `current_user_role()` and `can_access_complaint(uuid)` to enforce `account_status = 'active'` and `is_officer()`, prevents non-admin updates to immutable `id`/`created_at` in `guard_profile_updates()`, adds `extensions` to `generate_tracking_id()` `search_path` (fixing `gen_random_bytes` errors on Supabase), applies explicit least-privilege grants on `public.profiles`, and revokes default `PUBLIC`/`anon` `EXECUTE` access on internal functions and all 9 RPCs. |
 | 3 | `003_fix_rls_and_complaint_workflow_guards.sql` | Removes direct `anon` and `is_public = true` base-table SELECT access on `public.complaints` (preventing exposure of `citizen_id`, `assigned_officer_id`, and internal notes while keeping `public.public_complaints_summary` intact), prevents assigned Officers from altering complaint metadata/priority/admin fields outside RPCs, restricts direct `INSERT` on `public.complaint_updates` to active Admins, requires `account_status = 'active'` for storage uploads, prevents `officer_submit_resolution()` from failing on summaries over 1,455 characters, and sets `security_invoker = true` on `public.citizen_complaints_view` (PostgreSQL 15+). |
 | 4 | `004_service_providers_directory.sql` | Creates `public.service_providers` and `public.service_offerings` for the full-page Service Provider Directory, enables RLS allowing public read of published records only and Admin-only writes/draft reads, extends `audit_logs_entity_type_check`, and seeds the 4 verified organizations and 10 verified public services idempotently. |
+| 5 | `005_fix_complaint_submission_auth.sql` | **Fixes citizen complaint submission `42501` ("account is not authorized") error:** drops the caller-executed column `DEFAULT public.generate_tracking_id()` on `public.complaints.tracking_id` (while keeping `generate_tracking_id()` revoked from `PUBLIC`/`anon`/`authenticated`), hardens `guard_complaint_mutations()` to distinguish missing profiles, normalize roles, default `NEW.citizen_id := auth.uid()` when omitted, and reset non-admin resolution/verification fields, backfills `NULL` `account_status` to `'active'`, requires active status in `attachments_insert_authorized`, and applies explicit least-privilege table/view `GRANT`s and `REVOKE`s. |
 
 ---
 
@@ -27,6 +28,10 @@ Run these files **in numerical order** on top of an already-installed Phase 3 + 
 4. Paste the contents of **`001_fix_auth_profile_creation.sql`** and click **Run**.
 5. Repeat in a new query for **`002_fix_profile_role_retrieval_and_grants.sql`**.
 6. Repeat in a new query for **`003_fix_rls_and_complaint_workflow_guards.sql`**.
+7. Repeat in a new query for **`004_service_providers_directory.sql`** (if using the Service Provider Directory).
+8. Repeat in a new query for **`005_fix_complaint_submission_auth.sql`** (required after Fix 002/003 so citizen complaint submission works without `42501`).
+
+> **Important:** Because `supabase/migrations/20261227000001_phase3_schema.sql` and `supabase/complete/hamro_butwal_complete.sql` define `DEFAULT public.generate_tracking_id()`, always apply **`005_fix_complaint_submission_auth.sql`** after running Fix 002 (or after re-installing the base schema).
 
 Each script runs inside a single transaction (`BEGIN; ... COMMIT;`), so any unexpected error rolls back cleanly without leaving partial changes.
 
@@ -49,6 +54,11 @@ Uncomment and run the read-only verification `SELECT` queries at the bottom of e
   - `public.complaints` has **no** `anon` policy and no `OR is_public = true` branch in `complaints_select_authorized`.
   - `public.complaint_updates` direct `INSERT` is restricted to `updates_insert_admin_only`.
   - `public.public_complaints_summary` still grants `SELECT` to `anon` and `authenticated`.
+- **Fix 005:**
+  - `public.complaints.tracking_id` has `column_default IS NULL`.
+  - `generate_tracking_id`, `guard_complaint_mutations`, `guard_profile_updates`, and `log_complaint_lifecycle` have **zero** `EXECUTE` grants for `PUBLIC`, `anon`, or `authenticated`.
+  - `public.complaints` has explicit `SELECT, INSERT, UPDATE, DELETE` grants for `authenticated` and **no** grants for `anon`.
+  - `public.profiles` has zero rows with `account_status IS NULL`.
 
 ---
 

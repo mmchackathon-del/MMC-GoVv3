@@ -153,12 +153,43 @@ export function summarizeComplaintCounts(
   return counts;
 }
 
+export type MappedComplaintDbErrorCode =
+  | 'session_expired'
+  | 'profile_missing'
+  | 'account_inactive'
+  | 'unauthorized'
+  | 'validation'
+  | 'network'
+  | 'not_found'
+  | 'upload_failed'
+  | 'generic';
+
 export function mapComplaintDbErrorCode(
   error: { message?: string; code?: string } | null | undefined
-): 'unauthorized' | 'validation' | 'network' | 'not_found' | 'upload_failed' | 'generic' {
+): MappedComplaintDbErrorCode {
   const msg = (error?.message ?? '').toLowerCase();
   const code = error?.code ?? '';
-  if (code === '42501' || msg.includes('row-level security') || msg.includes('unauthorized')) {
+
+  if (
+    code === 'PGRST301' ||
+    msg.includes('jwt expired') ||
+    msg.includes('auth session missing') ||
+    msg.includes('invalid jwt')
+  ) {
+    return 'session_expired';
+  }
+  if (code === '23503' || msg.includes('profile missing')) {
+    return 'profile_missing';
+  }
+  if (msg.includes('account is not active') || msg.includes('account is inactive')) {
+    return 'account_inactive';
+  }
+  if (
+    code === '42501' ||
+    msg.includes('permission denied') ||
+    msg.includes('row-level security') ||
+    msg.includes('unauthorized')
+  ) {
     return 'unauthorized';
   }
   if (code === '23514' || code === '22P02' || msg.includes('check constraint')) {
