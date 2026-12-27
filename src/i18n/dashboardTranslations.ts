@@ -168,7 +168,7 @@ export const DASHBOARD_TRANSLATIONS: Record<Language, DashboardTranslations> = {
       title: 'How grievance tracking is structured',
     },
     feed: {
-      searchPlaceholder: 'Search by ID (BTW-XXXX), title, landmark, or source…',
+      searchPlaceholder: 'Search by Track ID (HB-2026-…), title, landmark, or source…',
       searchLabel: 'Search issues and updates',
       categoryLabel: 'Category',
       statusLabel: 'Status',
@@ -269,7 +269,7 @@ export const DASHBOARD_TRANSLATIONS: Record<Language, DashboardTranslations> = {
       title: 'गुनासो ट्र्याकिङ कसरी व्यवस्थित छ',
     },
     feed: {
-      searchPlaceholder: 'आईडी (BTW-XXXX), शीर्षक, स्थान वा स्रोत खोज्नुहोस्…',
+      searchPlaceholder: 'ट्र्याक आईडी (HB-2026-…), शीर्षक, स्थान वा स्रोत खोज्नुहोस्…',
       searchLabel: 'गुनासा र अद्यावधिक खोज्नुहोस्',
       categoryLabel: 'वर्ग',
       statusLabel: 'अवस्था',

@@ -41,9 +41,25 @@ export function Footer({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-10">
           {/* Brand summary */}
           <div className="md:col-span-3">
-            <p className="font-display text-xl font-extrabold text-white tracking-tight">
-              {t.brand}
-            </p>
+            <div className="flex items-center gap-2.5">
+              <span
+                aria-hidden="true"
+                className="w-10 h-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 shadow-sm"
+              >
+                <img
+                  src="/logo.png"
+                  alt=""
+                  width={36}
+                  height={36}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-contain"
+                />
+              </span>
+              <p className="font-display text-xl font-extrabold text-white tracking-tight">
+                {t.brand}
+              </p>
+            </div>
             <p className="mt-3 text-sm text-slate-300 leading-relaxed max-w-sm">
               {t.footer.brandDesc}
             </p>

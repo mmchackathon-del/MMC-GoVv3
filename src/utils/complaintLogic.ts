@@ -153,12 +153,37 @@ export function summarizeComplaintCounts(
   return counts;
 }
 
+const UUID_PATTERN = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+const TRACKING_ID_PATTERN = /^[A-Z0-9-]+$/;
+
+export function normalizeTrackingId(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
+export function isValidTrackingIdFormat(raw: string): boolean {
+  const normalized = normalizeTrackingId(raw);
+  if (normalized.length < 6 || normalized.length > 40) return false;
+  if (!TRACKING_ID_PATTERN.test(normalized)) return false;
+  if (UUID_PATTERN.test(normalized)) return false;
+  return true;
+}
+
+export function isLikelySessionDemoId(raw: string): boolean {
+  return /^BTW-\d{4,}$/.test(normalizeTrackingId(raw));
+}
+
+export function isDatabaseTrackingId(raw: string): boolean {
+  return /^HB-\d{4}-[A-Z0-9]{4,}$/.test(normalizeTrackingId(raw));
+}
+
 export type MappedComplaintDbErrorCode =
   | 'session_expired'
   | 'profile_missing'
   | 'account_inactive'
   | 'unauthorized'
   | 'validation'
+  | 'rate_limited'
+  | 'rpc_missing'
   | 'network'
   | 'not_found'
   | 'upload_failed'
@@ -170,6 +195,20 @@ export function mapComplaintDbErrorCode(
   const msg = (error?.message ?? '').toLowerCase();
   const code = error?.code ?? '';
 
+  if (
+    msg.includes('rate_limited') ||
+    msg.includes('too many tracking lookups') ||
+    msg.includes('too many requests')
+  ) {
+    return 'rate_limited';
+  }
+  if (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    (msg.includes('track_complaint_by_id') && msg.includes('does not exist'))
+  ) {
+    return 'rpc_missing';
+  }
   if (
     code === 'PGRST301' ||
     msg.includes('jwt expired') ||

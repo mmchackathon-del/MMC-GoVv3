@@ -115,6 +115,31 @@ export interface PublicComplaintSummary {
   updated_at: string;
 }
 
+export interface PublicTrackedComplaintUpdate {
+  id: string;
+  previous_status: ComplaintStatus | null;
+  new_status: ComplaintStatus;
+  message: string;
+  action_type: string;
+  created_at: string;
+}
+
+export interface PublicTrackedComplaint {
+  tracking_id: string;
+  title: string;
+  category: IssueCategory;
+  ward_number: number;
+  location_description: string;
+  status: ComplaintStatus;
+  assigned_department_name?: string | null;
+  resolution_status?: 'none' | 'pending_verification' | 'approved' | 'returned';
+  resolution_summary?: string | null;
+  is_public?: boolean;
+  created_at: string;
+  updated_at: string;
+  updates: PublicTrackedComplaintUpdate[];
+}
+
 export interface ComplaintSubmissionInput {
   title: string;
   category: IssueCategory;

@@ -136,9 +136,18 @@ export interface Translations {
     sessionIdsLabel: string;
     emptyPrompt: string;
     invalidError: string;
+    loadingText: string;
+    rateLimitedError: string;
+    rpcMissingError: string;
+    networkError: string;
+    liveRecordBadge: string;
     demoRecordBadge: string;
     timelineTitle: string;
+    emptyTimeline: string;
     latestUpdateTitle: string;
+    departmentField: string;
+    resolutionSummaryTitle: string;
+    viewFullDetailsBtn: string;
     wardField: string;
     submittedField: string;
     categoryField: string;
@@ -346,7 +355,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         {
           number: '03',
           title: 'Track to Resolution',
-          desc: 'Every issue carries a BTW-XXXX ID with a public timestamped timeline so progress stays accountable.',
+          desc: 'Every issue receives a permanent Track ID (e.g., HB-2026-01001A3) with a public timestamped timeline so progress stays accountable.',
         },
       ],
     },
@@ -393,21 +402,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'Track My Complaint ID',
       subtitle: 'Enter a complaint tracking ID to inspect its status and progress timeline.',
       inputLabel: 'Complaint ID',
-      inputPlaceholder: 'Enter tracking ID (e.g., BTW-XXXX)',
+      inputPlaceholder: 'Enter Track ID (e.g., HB-2026-01001A3)',
       lookupBtn: 'Check Status',
       sampleLabel: 'Format:',
       sessionIdsLabel: 'Your session IDs:',
-      emptyPrompt: 'Enter a valid tracking ID above to view its status timeline.',
-      invalidError: 'No complaint found for that ID. Check your tracking ID or sign in to view live Supabase complaints.',
-      demoRecordBadge: 'Demonstration Record — Sample data, not an official municipal filing.',
+      emptyPrompt: 'Enter a valid tracking ID above to view its live status and timeline.',
+      invalidError: 'No complaint found for that Track ID. Check the exact ID and try again.',
+      loadingText: 'Looking up complaint status...',
+      rateLimitedError: 'Too many lookups right now. Please wait a minute and try again.',
+      rpcMissingError:
+        'Public Track ID lookup is not enabled in this database yet. Sign in to view your own complaint, or ask an administrator to apply Fix 006.',
+      networkError: 'Unable to reach the database right now. Please check your connection and try again.',
+      liveRecordBadge: 'Verified database record — synced directly from Supabase.',
+      demoRecordBadge: 'Local session preview record — not saved to Supabase.',
       timelineTitle: 'Progress Timeline',
+      emptyTimeline: 'No public timeline updates recorded yet.',
       latestUpdateTitle: 'Latest Update',
+      departmentField: 'Assigned Category',
+      resolutionSummaryTitle: 'Verified Resolution Summary',
+      viewFullDetailsBtn: 'Open Full Complaint Details',
       wardField: 'Ward',
       submittedField: 'Reported',
       categoryField: 'Category',
       statusField: 'Status',
       closeBtn: 'Close',
-      privacyNote: 'Public tracking records omit personal contact information.',
+      privacyNote: 'Public tracking records omit personal reporter details, internal notes, and private attachments.',
     },
     serviceDrawer: {
       closeBtn: 'Close',
@@ -637,7 +656,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         {
           number: '०३',
           title: 'समाधानसम्म ट्र्याक',
-          desc: 'प्रत्येक समस्याले BTW-XXXX आईडी र समयरेखा पाउँछ जसले जवाफदेहिता बढाउँछ।',
+          desc: 'प्रत्येक गुनासोले स्थायी ट्र्याक आईडी (जस्तै HB-2026-01001A3) र समयरेखा पाउँछ जसले जवाफदेहिता बढाउँछ।',
         },
       ],
     },
@@ -684,21 +703,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       title: 'मेरो गुनासो आईडी ट्र्याक गर्नुहोस्',
       subtitle: 'स्थिति र प्रगति समयरेखा हेर्न गुनासो ट्र्याकिङ आईडी राख्नुहोस्।',
       inputLabel: 'गुनासो आईडी',
-      inputPlaceholder: 'ट्र्याकिङ आईडी लेख्नुहोस् (जस्तै: BTW-XXXX)',
+      inputPlaceholder: 'ट्र्याक आईडी लेख्नुहोस् (जस्तै: HB-2026-01001A3)',
       lookupBtn: 'स्थिति हेर्नुहोस्',
       sampleLabel: 'ढाँचा:',
       sessionIdsLabel: 'तपाईंका सत्र आईडीहरू:',
-      emptyPrompt: 'समयरेखा हेर्न माथि मान्य ट्र्याकिङ आईडी लेख्नुहोस्।',
-      invalidError: 'यो आईडीको गुनासो फेला परेन। कृपया ट्र्याकिङ आईडी जाँच गर्नुहोस् वा प्रत्यक्ष गुनासोका लागि साइन इन गर्नुहोस्।',
-      demoRecordBadge: 'नमुना अभिलेख — यो उदाहरण डेटा हो, आधिकारिक सरकारी दर्ता होइन।',
+      emptyPrompt: 'स्थिति र समयरेखा हेर्न माथि मान्य ट्र्याक आईडी लेख्नुहोस्।',
+      invalidError: 'यो ट्र्याक आईडीको गुनासो फेला परेन। कृपया सही आईडी जाँच गरी फेरि प्रयास गर्नुहोस्।',
+      loadingText: 'गुनासोको स्थिति खोजिँदैछ...',
+      rateLimitedError: 'धेरै पटक खोजी प्रयास भयो। कृपया एक मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।',
+      rpcMissingError:
+        'यो डेटाबेसमा सार्वजनिक ट्र्याक आईडी खोजी सेवा अझै सक्रिय गरिएको छैन। आफ्नो गुनासो हेर्न साइन इन गर्नुहोस् वा प्रशासकलाई Fix 006 लागू गर्न भन्नुहोस्।',
+      networkError: 'अहिले डेटाबेसमा जडान हुन सकेन। कृपया इन्टरनेट जाँच गरी फेरि प्रयास गर्नुहोस्।',
+      liveRecordBadge: 'प्रमाणित डेटाबेस अभिलेख — Supabase बाट प्रत्यक्ष प्राप्त।',
+      demoRecordBadge: 'स्थानीय सत्र पूर्वदृश्य — यो Supabase मा सुरक्षित गरिएको छैन।',
       timelineTitle: 'प्रगति समयरेखा',
+      emptyTimeline: 'अहिलेसम्म सार्वजनिक समयरेखा अद्यावधिक थपिएको छैन।',
       latestUpdateTitle: 'पछिल्लो जानकारी',
+      departmentField: 'तोकिएको श्रेणी',
+      resolutionSummaryTitle: 'प्रमाणित समाधान सारांश',
+      viewFullDetailsBtn: 'गुनासोको पूरा विवरण खोल्नुहोस्',
       wardField: 'वडा',
       submittedField: 'दर्ता समय',
       categoryField: 'श्रेणी',
       statusField: 'स्थिति',
       closeBtn: 'बन्द गर्नुहोस्',
-      privacyNote: 'सार्वजनिक ट्र्याकिङमा व्यक्तिगत सम्पर्क विवरण देखाइँदैन।',
+      privacyNote: 'सार्वजनिक ट्र्याकिङमा व्यक्तिगत सम्पर्क विवरण, आन्तरिक नोट र निजी तस्वीर देखाइँदैन।',
     },
     serviceDrawer: {
       closeBtn: 'बन्द गर्नुहोस्',

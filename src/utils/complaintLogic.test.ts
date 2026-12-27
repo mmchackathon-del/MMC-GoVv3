@@ -2,8 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildAttachmentStoragePath,
+  isDatabaseTrackingId,
+  isLikelySessionDemoId,
+  isValidTrackingIdFormat,
   mapComplaintDbErrorCode,
   MAX_ATTACHMENT_BYTES,
+  normalizeTrackingId,
   summarizeComplaintCounts,
   validateAttachmentFile,
   validateComplaintSubmission,
@@ -124,6 +128,47 @@ test('mapComplaintDbErrorCode distinguishes auth, session, profile, inactive, va
   assert.equal(mapComplaintDbErrorCode({ code: 'PGRST116', message: 'Row not found' }), 'not_found');
   assert.equal(mapComplaintDbErrorCode({ message: 'Storage bucket upload failed' }), 'upload_failed');
   assert.equal(mapComplaintDbErrorCode({ message: 'Failed to fetch' }), 'network');
+  assert.equal(
+    mapComplaintDbErrorCode({ message: 'rate_limited: Too many tracking lookups.' }),
+    'rate_limited'
+  );
+  assert.equal(
+    mapComplaintDbErrorCode({
+      code: 'PGRST202',
+      message: 'Could not find the function public.track_complaint_by_id',
+    }),
+    'rpc_missing'
+  );
+  assert.equal(
+    mapComplaintDbErrorCode({
+      code: '42883',
+      message: 'function track_complaint_by_id(text) does not exist',
+    }),
+    'rpc_missing'
+  );
   assert.equal(mapComplaintDbErrorCode({ message: 'Unexpected error' }), 'generic');
   assert.equal(mapComplaintDbErrorCode(null), 'generic');
+});
+
+test('Track ID helpers normalize whitespace/case, accept real HB IDs, and reject UUIDs or wildcards', () => {
+  assert.equal(normalizeTrackingId('  hb-2026-01001a3  '), 'HB-2026-01001A3');
+  assert.equal(normalizeTrackingId('\tbtw-1042\n'), 'BTW-1042');
+
+  assert.equal(isValidTrackingIdFormat('HB-2026-01001A3'), true);
+  assert.equal(isValidTrackingIdFormat('  hb-2026-01001a3  '), true);
+  assert.equal(isValidTrackingIdFormat('BTW-1042'), true);
+
+  assert.equal(isValidTrackingIdFormat(''), false);
+  assert.equal(isValidTrackingIdFormat('   '), false);
+  assert.equal(isValidTrackingIdFormat('HB-1'), false);
+  assert.equal(isValidTrackingIdFormat('HB-2026-%'), false);
+  assert.equal(isValidTrackingIdFormat('HB-2026_01001'), false);
+  assert.equal(isValidTrackingIdFormat('HB-2026-01001 OR 1=1'), false);
+  // Internal UUID primary keys must be rejected
+  assert.equal(isValidTrackingIdFormat('123e4567-e89b-12d3-a456-426614174000'), false);
+
+  assert.equal(isDatabaseTrackingId('hb-2026-01001a3'), true);
+  assert.equal(isDatabaseTrackingId('BTW-1042'), false);
+  assert.equal(isLikelySessionDemoId(' btw-1042 '), true);
+  assert.equal(isLikelySessionDemoId('HB-2026-01001A3'), false);
 });

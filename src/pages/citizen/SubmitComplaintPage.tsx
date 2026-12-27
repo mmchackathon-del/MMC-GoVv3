@@ -10,9 +10,12 @@ import {
 import {
   AlertCircle,
   ArrowLeft,
+  Check,
   CheckCircle2,
+  Copy,
   ImagePlus,
   Loader2,
+  Search,
   Trash2,
 } from 'lucide-react';
 import { BUTWAL_WARDS } from '../../data/wards';
@@ -40,6 +43,7 @@ interface SubmitComplaintPageProps {
   t3: Phase3Translations;
   onNavigate: (route: PageRoute) => void;
   onOpenComplaint: (trackingId: string) => void;
+  onTrackComplaint?: (trackingId: string) => void;
 }
 
 const CATEGORIES: IssueCategory[] = [
@@ -64,6 +68,7 @@ export function SubmitComplaintPage({
   t3,
   onNavigate,
   onOpenComplaint,
+  onTrackComplaint,
 }: SubmitComplaintPageProps) {
   const { profile } = useAuth();
   const inFlightRef = useRef(false);
@@ -83,6 +88,7 @@ export function SubmitComplaintPage({
   const [showMapPicker, setShowMapPicker] = useState(false);
 
   const [createdRecord, setCreatedRecord] = useState<ComplaintRecord | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
   const [partialFailures, setPartialFailures] = useState<string[]>([]);
   const photosRef = useRef<SelectedPhoto[]>([]);
 
@@ -240,9 +246,36 @@ export function SubmitComplaintPage({
             <p className="text-xs font-semibold text-[#065F46]">
               {t3.complaintForm.generatedIdLabel}
             </p>
-            <p className="mt-1 font-mono text-2xl sm:text-3xl font-bold text-[#0F1E33] tabular-nums">
-              {createdRecord.tracking_id}
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-2xl sm:text-3xl font-bold text-[#0F1E33] tabular-nums select-all">
+                {createdRecord.tracking_id}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(createdRecord.tracking_id).then(() => {
+                    setCopiedId(true);
+                    window.setTimeout(() => setCopiedId(false), 2000);
+                  }).catch(() => {});
+                }}
+                className="min-h-[40px] px-3 text-xs font-semibold text-[#065F46] bg-white hover:bg-[#D1FAE5] border border-[#A7F3D0] rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                {copiedId ? (
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {copiedId
+                    ? lang === 'ne'
+                      ? 'कपी भयो'
+                      : 'Copied'
+                    : lang === 'ne'
+                      ? 'आईडी कपी गर्नुहोस्'
+                      : 'Copy ID'}
+                </span>
+              </button>
+            </div>
             <p className="mt-2 text-sm text-[#064E3B]">
               {createdRecord.title} · {t3.dashboard.wardPrefix} {createdRecord.ward_number}
             </p>
@@ -270,6 +303,16 @@ export function SubmitComplaintPage({
             >
               {t3.complaintForm.viewDetailsBtn}
             </button>
+            {onTrackComplaint && (
+              <button
+                type="button"
+                onClick={() => onTrackComplaint(createdRecord.tracking_id)}
+                className="min-h-[46px] px-5 text-sm font-semibold text-[#0F1E33] bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Search className="w-4 h-4" aria-hidden="true" />
+                <span>{t.trackModal.lookupBtn}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={resetForm}

@@ -98,14 +98,14 @@ export function Header({
           onClick={() => handleNav('home')}
           className="font-display text-[15px] min-[360px]:text-base sm:text-lg font-extrabold tracking-tight text-[#0F1E33] whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 min-h-[44px] cursor-pointer"
         >
-          <span
-            aria-hidden="true"
-            className="w-7 h-7 rounded-md bg-[#0F1E33] text-white flex items-center justify-center shrink-0"
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-              <path d="M2 12L6.2 5.2L9.4 10L11.6 7L14 12H2Z" fill="currentColor" />
-            </svg>
-          </span>
+          <img
+            src="/logo.png"
+            alt=""
+            width={36}
+            height={36}
+            decoding="async"
+            className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+          />
           <span>{t.brand}</span>
         </button>
 

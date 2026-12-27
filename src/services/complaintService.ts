@@ -7,10 +7,14 @@ import type {
   ComplaintUpdateRecord,
   ComplaintWithDetails,
   PublicComplaintSummary,
+  PublicTrackedComplaint,
+  PublicTrackedComplaintUpdate,
 } from '../types/phase3';
 import {
   buildAttachmentStoragePath,
+  isValidTrackingIdFormat,
   mapComplaintDbErrorCode,
+  normalizeTrackingId,
   summarizeComplaintCounts,
   validateAttachmentFile,
 } from '../utils/complaintLogic';
@@ -27,6 +31,8 @@ export type ComplaintServiceErrorCode =
   | 'account_inactive'
   | 'unauthorized'
   | 'validation'
+  | 'rate_limited'
+  | 'rpc_missing'
   | 'network'
   | 'not_found'
   | 'upload_failed'
@@ -106,8 +112,8 @@ export async function getComplaintDetailsByTrackingId(
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, errorCode: 'unconfigured' };
 
-  const cleanTracking = trackingId.trim().toUpperCase();
-  if (!cleanTracking) return { ok: false, errorCode: 'not_found' };
+  const cleanTracking = normalizeTrackingId(trackingId);
+  if (!isValidTrackingIdFormat(cleanTracking)) return { ok: false, errorCode: 'not_found' };
 
   const { data: complaint, error: cError } = await supabase
     .from('citizen_complaints_view')
@@ -223,6 +229,12 @@ export async function createComplaintWithAttachments(
     assigned_officer_id: null,
     is_public: false,
   };
+
+  // Never report success unless the database returned a persisted permanent tracking_id
+  if (!complaint.tracking_id || !complaint.tracking_id.trim()) {
+    return { ok: false, errorCode: 'generic' };
+  }
+  complaint.tracking_id = normalizeTrackingId(complaint.tracking_id);
   const partialUploadFailures: string[] = [];
 
   for (const file of files) {
@@ -290,4 +302,129 @@ export async function listPublicApprovedComplaints(
     ok: true,
     data: (data ?? []) as PublicComplaintSummary[],
   };
+}
+
+/**
+ * Looks up a persisted complaint strictly by its exact public tracking_id
+ * (never internal UUID) via the rate-limited SECURITY DEFINER RPC
+ * `public.track_complaint_by_id`.
+ *
+ * If Fix 006 has not yet been applied in Supabase, safely falls back to the
+ * caller's authorized `citizen_complaints_view` or `public_complaints_summary`
+ * exact-match query without weakening RLS or exposing private fields.
+ */
+export async function trackComplaintByTrackingId(
+  rawTrackingId: string
+): Promise<ServiceResult<PublicTrackedComplaint>> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, errorCode: 'unconfigured' };
+
+  const cleanTracking = normalizeTrackingId(rawTrackingId);
+  if (!isValidTrackingIdFormat(cleanTracking)) {
+    return { ok: false, errorCode: 'not_found' };
+  }
+
+  const { data: rpcData, error: rpcError } = await supabase.rpc('track_complaint_by_id', {
+    p_tracking_id: cleanTracking,
+  });
+
+  if (!rpcError) {
+    if (!rpcData) {
+      return { ok: false, errorCode: 'not_found' };
+    }
+    const payload = rpcData as Partial<PublicTrackedComplaint>;
+    if (!payload.tracking_id) {
+      return { ok: false, errorCode: 'not_found' };
+    }
+    return {
+      ok: true,
+      data: {
+        tracking_id: payload.tracking_id,
+        title: payload.title ?? '',
+        category: payload.category ?? 'infrastructure',
+        ward_number: Number(payload.ward_number ?? 0),
+        location_description: payload.location_description ?? '',
+        status: payload.status ?? 'submitted',
+        assigned_department_name: payload.assigned_department_name ?? null,
+        resolution_status: payload.resolution_status ?? 'none',
+        resolution_summary:
+          payload.resolution_status === 'approved' ? (payload.resolution_summary ?? null) : null,
+        is_public: Boolean(payload.is_public),
+        created_at: payload.created_at ?? '',
+        updated_at: payload.updated_at ?? payload.created_at ?? '',
+        updates: Array.isArray(payload.updates)
+          ? (payload.updates as PublicTrackedComplaintUpdate[])
+          : [],
+      },
+    };
+  }
+
+  const mappedCode = mapComplaintDbErrorCode(rpcError);
+  if (mappedCode !== 'rpc_missing') {
+    return { ok: false, errorCode: mappedCode };
+  }
+
+  // Fallback path when Fix 006 RPC is not yet deployed in Supabase
+  const { data: authData } = await supabase.auth.getUser();
+  if (authData?.user) {
+    const ownRes = await getComplaintDetailsByTrackingId(cleanTracking);
+    if (ownRes.ok && ownRes.data) {
+      const { complaint, updates } = ownRes.data;
+      return {
+        ok: true,
+        data: {
+          tracking_id: complaint.tracking_id,
+          title: complaint.title,
+          category: complaint.category,
+          ward_number: complaint.ward_number,
+          location_description: complaint.location_description,
+          status: complaint.status,
+          assigned_department_name: complaint.assigned_department_name ?? null,
+          resolution_status: complaint.resolution_status ?? 'none',
+          resolution_summary:
+            complaint.resolution_status === 'approved'
+              ? (complaint.resolution_summary ?? null)
+              : null,
+          is_public: Boolean(complaint.is_public),
+          created_at: complaint.created_at,
+          updated_at: complaint.updated_at,
+          updates: updates.map((u) => ({
+            id: u.id,
+            previous_status: u.previous_status,
+            new_status: u.new_status,
+            message: u.message,
+            action_type: u.action_type ?? 'status_update',
+            created_at: u.created_at,
+          })),
+        },
+      };
+    }
+  }
+
+  const { data: pubRow, error: pubError } = await supabase
+    .from('public_complaints_summary')
+    .select('tracking_id, title, category, ward_number, location_description, status, created_at, updated_at')
+    .eq('tracking_id', cleanTracking)
+    .maybeSingle();
+
+  if (!pubError && pubRow) {
+    const summary = pubRow as PublicComplaintSummary;
+    return {
+      ok: true,
+      data: {
+        tracking_id: summary.tracking_id,
+        title: summary.title,
+        category: summary.category,
+        ward_number: summary.ward_number,
+        location_description: summary.location_description,
+        status: summary.status,
+        created_at: summary.created_at,
+        updated_at: summary.updated_at,
+        is_public: true,
+        updates: [],
+      },
+    };
+  }
+
+  return { ok: false, errorCode: 'rpc_missing' };
 }

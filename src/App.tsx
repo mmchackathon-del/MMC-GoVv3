@@ -549,6 +549,7 @@ function AppShell() {
                 t3={t3}
                 onNavigate={navigate}
                 onOpenComplaint={navigateToComplaint}
+                onTrackComplaint={handleOpenTrack}
               />
             </Suspense>
           </ProtectedRoute>
@@ -639,9 +640,11 @@ function AppShell() {
         isOpen={trackOpen}
         lang={lang}
         t={t}
+        t3={t3}
         issues={issues}
         initialComplaintId={trackInitialId}
         onClose={() => setTrackOpen(false)}
+        onOpenComplaint={navigateToComplaint}
       />
 
       <GlobalSearchModal

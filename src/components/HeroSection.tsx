@@ -82,7 +82,7 @@ export function HeroSection({
                       setIsSearchFocused(false);
                     }
                     if (e.key === 'Enter' && query.trim()) {
-                      if (/^btw-\d+$/i.test(query.trim())) {
+                      if (/^(hb-\d{4}-[a-z0-9]{4,}|btw-\d+)$/i.test(query.trim())) {
                         onOpenTrack(query.trim().toUpperCase());
                       } else if (results.issues.length > 0) {
                         onSelectIssueOnMap(results.issues[0]);

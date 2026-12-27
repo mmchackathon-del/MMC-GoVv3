@@ -17,6 +17,7 @@ Run these files **in numerical order** on top of an already-installed Phase 3 + 
 | 3 | `003_fix_rls_and_complaint_workflow_guards.sql` | Removes direct `anon` and `is_public = true` base-table SELECT access on `public.complaints` (preventing exposure of `citizen_id`, `assigned_officer_id`, and internal notes while keeping `public.public_complaints_summary` intact), prevents assigned Officers from altering complaint metadata/priority/admin fields outside RPCs, restricts direct `INSERT` on `public.complaint_updates` to active Admins, requires `account_status = 'active'` for storage uploads, prevents `officer_submit_resolution()` from failing on summaries over 1,455 characters, and sets `security_invoker = true` on `public.citizen_complaints_view` (PostgreSQL 15+). |
 | 4 | `004_service_providers_directory.sql` | Creates `public.service_providers` and `public.service_offerings` for the full-page Service Provider Directory, enables RLS allowing public read of published records only and Admin-only writes/draft reads, extends `audit_logs_entity_type_check`, and seeds the 4 verified organizations and 10 verified public services idempotently. |
 | 5 | `005_fix_complaint_submission_auth.sql` | **Fixes citizen complaint submission `42501` ("account is not authorized") error:** drops the caller-executed column `DEFAULT public.generate_tracking_id()` on `public.complaints.tracking_id` (while keeping `generate_tracking_id()` revoked from `PUBLIC`/`anon`/`authenticated`), hardens `guard_complaint_mutations()` to distinguish missing profiles, normalize roles, default `NEW.citizen_id := auth.uid()` when omitted, and reset non-admin resolution/verification fields, backfills `NULL` `account_status` to `'active'`, requires active status in `attachments_insert_authorized`, and applies explicit least-privilege table/view `GRANT`s and `REVOKE`s. |
+| 6 | `006_fix_public_tracking_lookup.sql` | **Fixes Track ID search for persisted complaints without weakening RLS:** adds the narrowly-scoped, exact-match, rate-limited `SECURITY DEFINER` RPC `public.track_complaint_by_id(p_tracking_id text)` returning strictly non-PII status and public lifecycle timeline (`is_internal = false`), blocks UUID probing and wildcard enumeration, adds a guarded normalized unique index `idx_complaints_tracking_id_norm`, and provides non-destructive audit queries for legacy rows. |
 
 ---
 
@@ -30,6 +31,7 @@ Run these files **in numerical order** on top of an already-installed Phase 3 + 
 6. Repeat in a new query for **`003_fix_rls_and_complaint_workflow_guards.sql`**.
 7. Repeat in a new query for **`004_service_providers_directory.sql`** (if using the Service Provider Directory).
 8. Repeat in a new query for **`005_fix_complaint_submission_auth.sql`** (required after Fix 002/003 so citizen complaint submission works without `42501`).
+9. Repeat in a new query for **`006_fix_public_tracking_lookup.sql`** (required so Track Complaint search finds persisted database complaints securely for both signed-in users and guests).
 
 > **Important:** Because `supabase/migrations/20261227000001_phase3_schema.sql` and `supabase/complete/hamro_butwal_complete.sql` define `DEFAULT public.generate_tracking_id()`, always apply **`005_fix_complaint_submission_auth.sql`** after running Fix 002 (or after re-installing the base schema).
 
@@ -59,6 +61,10 @@ Uncomment and run the read-only verification `SELECT` queries at the bottom of e
   - `generate_tracking_id`, `guard_complaint_mutations`, `guard_profile_updates`, and `log_complaint_lifecycle` have **zero** `EXECUTE` grants for `PUBLIC`, `anon`, or `authenticated`.
   - `public.complaints` has explicit `SELECT, INSERT, UPDATE, DELETE` grants for `authenticated` and **no** grants for `anon`.
   - `public.profiles` has zero rows with `account_status IS NULL`.
+- **Fix 006:**
+  - `public.track_complaint_by_id(text)` is executable by `anon` and `authenticated`, returns `NULL` for unknown IDs and UUIDs, and omits `id`, `citizen_id`, officer IDs, emails, phones, attachments, and internal notes.
+  - `public.complaints` still has **zero** `anon` policies and **no** `anon` table grants.
+  - Audit queries confirm zero blank/duplicate `tracking_id` rows (existing valid IDs remain untouched).
 
 ---
 
