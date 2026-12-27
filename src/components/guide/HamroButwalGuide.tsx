@@ -375,16 +375,16 @@ export function HamroButwalGuide({
           className="fixed inset-x-2 bottom-2 sm:static sm:inset-auto w-auto sm:w-[390px] md:w-[410px] h-[min(86dvh,640px)] sm:h-[min(78vh,620px)] flex flex-col bg-white border border-[#DCE2EA] rounded-2xl shadow-2xl overflow-hidden"
         >
           {/* Red-and-white civic header */}
-          <header className="shrink-0 bg-[#B91C1C] text-white px-4 py-3 flex items-center justify-between gap-2 border-b border-[#991B1B]">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <header className="shrink-0 bg-[#B91C1C] text-white px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2 border-b border-[#991B1B]">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span
                 aria-hidden="true"
-                className="w-9 h-9 rounded-xl bg-white text-[#B91C1C] flex items-center justify-center shrink-0 shadow-sm"
+                className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-white text-[#B91C1C] flex items-center justify-center shrink-0 shadow-sm"
               >
-                <Compass className="w-5 h-5" />
+                <Compass className="w-4 h-4 sm:w-5 sm:h-5" />
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-sm sm:text-[15px] font-bold leading-tight truncate text-white">
+                <h2 className="font-display text-xs sm:text-[15px] font-bold leading-tight truncate text-white">
                   {strings.title}
                 </h2>
                 <p className="text-[11px] text-red-100 truncate leading-tight mt-0.5">
@@ -393,13 +393,13 @@ export function HamroButwalGuide({
               </div>
             </div>
 
-            <div className="flex items-center gap-0.5 shrink-0">
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
                 onClick={handleReset}
                 aria-label={strings.resetAria}
                 title={strings.resetLabel}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
+                className="min-w-[30px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -407,7 +407,7 @@ export function HamroButwalGuide({
                 type="button"
                 onClick={handleMinimize}
                 aria-label={strings.minimizeAria}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
+                className="min-w-[30px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
               >
                 <Minus className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -415,7 +415,7 @@ export function HamroButwalGuide({
                 type="button"
                 onClick={handleClose}
                 aria-label={strings.closeAria}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
+                className="min-w-[30px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-lg text-white hover:bg-white/15 focus-visible:outline-white cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

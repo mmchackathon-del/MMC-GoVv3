@@ -287,6 +287,9 @@ export function ComplaintDetailPage({
                       <img
                         src={safeUrl}
                         alt={t3.complaintDetail.attachmentsHeading}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
                         className="w-full h-48 object-cover"
                       />
                       <div className="p-3 flex items-center justify-between text-xs">

@@ -77,7 +77,7 @@ export function Footer({
                     href={`tel:${contact.number}`}
                     className="inline-flex items-center gap-1.5 text-sm text-slate-200 hover:text-white hover:underline underline-offset-4 min-h-[34px] tabular-nums whitespace-nowrap"
                   >
-                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <Phone className="w-3.5 h-3.5 text-slate-300 shrink-0" aria-hidden="true" />
                     <span>{contact.label[lang]}:</span>
                     <span className="font-mono font-semibold text-white">{contact.number}</span>
                   </a>
@@ -130,7 +130,7 @@ export function Footer({
           <p className="text-xs text-slate-300 leading-relaxed max-w-4xl">
             {t.footer.disclaimerText}
           </p>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-slate-300">
             © 2026 Hamro Butwal · {lang === 'en' ? 'Independent Civic Platform' : 'स्वतन्त्र नागरिक प्लेटफर्म'}
           </p>
         </div>

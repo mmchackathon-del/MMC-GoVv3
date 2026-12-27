@@ -20,10 +20,10 @@ export function DirectoryBreadcrumb({ items }: DirectoryBreadcrumbProps) {
         const isLast = idx === items.length - 1;
         return (
           <span key={`${item.label}-${idx}`} className="inline-flex items-center gap-1.5 min-w-0">
-            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" aria-hidden="true" />}
+            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#64748B]" aria-hidden="true" />}
             {isLast ? (
               <span
-                className="text-[#0F1E33] font-semibold truncate max-w-[260px] sm:max-w-[420px]"
+                className="text-[#0F1E33] font-semibold truncate max-w-[180px] sm:max-w-[420px]"
                 aria-current="page"
               >
                 {item.label}

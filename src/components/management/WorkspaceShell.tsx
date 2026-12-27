@@ -62,7 +62,7 @@ export function WorkspaceShell<T extends string>({
               <span>{label}</span>
               {typeof badge === 'number' && badge > 0 && (
                 <span
-                  className={`px-1.5 py-0.5 text-[10px] font-bold rounded tabular-nums ${
+                  className={`px-1.5 py-0.5 text-[11px] font-bold rounded tabular-nums ${
                     active ? 'bg-white/20 text-white' : 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
                   }`}
                 >

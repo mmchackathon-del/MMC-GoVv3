@@ -295,7 +295,7 @@ export function ExplorePage({
                   type="button"
                   aria-pressed={on}
                   onClick={() => toggleLayer(layer)}
-                  className={`min-h-[36px] px-3 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
+                  className={`min-h-[40px] sm:min-h-[36px] px-3 text-xs font-semibold rounded-md border transition-colors cursor-pointer ${
                     on
                       ? 'bg-[#0F1E33] text-white border-[#0F1E33]'
                       : 'bg-[#F8FAFC] text-[#526071] border-[#DCE2EA] hover:bg-[#F1F5F9]'

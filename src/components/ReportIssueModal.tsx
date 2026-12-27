@@ -499,7 +499,7 @@ export function ReportIssueModal({
                     setPhotoName(undefined);
                   }}
                   aria-label={t.reportModal.removePhoto}
-                  className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-md text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md text-[#B91C1C] hover:bg-[#FEF2F2] cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>

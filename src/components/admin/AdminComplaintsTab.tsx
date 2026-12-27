@@ -266,7 +266,7 @@ export function AdminComplaintsTab({
                       <button
                         type="button"
                         onClick={() => onOpenComplaint(item.id)}
-                        className="min-h-[36px] px-3 text-xs font-semibold text-white bg-[#0F1E33] hover:bg-[#192E4D] rounded-lg cursor-pointer"
+                        className="min-h-[40px] sm:min-h-[36px] px-3 text-xs font-semibold text-white bg-[#0F1E33] hover:bg-[#192E4D] rounded-lg cursor-pointer transition-colors"
                       >
                         {t4.admin.complaints.manageBtn}
                       </button>
@@ -288,7 +288,7 @@ export function AdminComplaintsTab({
               type="button"
               disabled={page <= 0 || loading}
               onClick={() => onPageChange(page - 1)}
-              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-[#334155] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t4.admin.complaints.prevPage}</span>
@@ -300,7 +300,7 @@ export function AdminComplaintsTab({
               type="button"
               disabled={page + 1 >= totalPages || loading}
               onClick={() => onPageChange(page + 1)}
-              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-[#334155] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] text-[#334155] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>{t4.admin.complaints.nextPage}</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

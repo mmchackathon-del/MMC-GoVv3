@@ -42,7 +42,7 @@ export interface GuideStrings {
 export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
   en: {
     title: 'Hamro Butwal Guide',
-    subtitle: 'Verified portal guide · Official info only',
+    subtitle: 'Official portal guide',
     launcherLabel: 'Guide',
     launcherOpenAria: 'Open Hamro Butwal Guide assistant',
     minimizedHint: 'Resume Hamro Butwal Guide',
@@ -62,7 +62,7 @@ export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
       'How does Hamro Butwal work?',
     ],
     inputLabel: 'Ask Hamro Butwal Guide',
-    inputPlaceholder: 'Ask about services, wards, complaints…',
+    inputPlaceholder: 'Ask about Hamro Butwal…',
     sendAria: 'Send message',
     typingLabel: 'Hamro Butwal Guide is preparing an answer…',
     goToPage: 'Go to page',
@@ -94,7 +94,7 @@ export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
   },
   ne: {
     title: 'हाम्रो बुटवल गाइड',
-    subtitle: 'प्रमाणित पोर्टल गाइड · आधिकारिक जानकारी मात्र',
+    subtitle: 'आधिकारिक पोर्टल गाइड',
     launcherLabel: 'गाइड',
     launcherOpenAria: 'हाम्रो बुटवल गाइड खोल्नुहोस्',
     minimizedHint: 'हाम्रो बुटवल गाइड फेरि खोल्नुहोस्',
@@ -114,7 +114,7 @@ export const GUIDE_STRINGS: Record<Language, GuideStrings> = {
       'हाम्रो बुटवल कसरी काम गर्छ?',
     ],
     inputLabel: 'हाम्रो बुटवल गाइडलाई सोध्नुहोस्',
-    inputPlaceholder: 'सेवा, वडा वा गुनासो बारे सोध्नुहोस्…',
+    inputPlaceholder: 'हाम्रो बुटवल बारे सोध्नुहोस्…',
     sendAria: 'सन्देश पठाउनुहोस्',
     typingLabel: 'हाम्रो बुटवल गाइड जवाफ तयार गर्दैछ…',
     goToPage: 'पृष्ठमा जानुहोस्',

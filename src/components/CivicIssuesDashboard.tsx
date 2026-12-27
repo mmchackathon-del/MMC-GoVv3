@@ -609,7 +609,7 @@ export function CivicIssuesDashboard({
               aria-selected={activeTab === 'overview'}
               aria-controls="dashboard-panel-overview"
               onClick={() => setActiveTab('overview')}
-              className={`min-h-[36px] px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'overview'
                   ? 'bg-white text-[#0F1E33] shadow-sm'
                   : 'text-[#526071] hover:text-[#0F1E33]'
@@ -625,7 +625,7 @@ export function CivicIssuesDashboard({
               aria-selected={activeTab === 'feed'}
               aria-controls="dashboard-panel-feed"
               onClick={() => setActiveTab('feed')}
-              className={`min-h-[36px] px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[36px] px-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'feed'
                   ? 'bg-white text-[#0F1E33] shadow-sm'
                   : 'text-[#526071] hover:text-[#0F1E33]'

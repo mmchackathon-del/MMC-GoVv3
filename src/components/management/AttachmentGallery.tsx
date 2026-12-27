@@ -35,6 +35,9 @@ export function AttachmentGallery({ attachments, labels }: AttachmentGalleryProp
               <img
                 src={safeUrl}
                 alt={isResolution ? labels.resolutionEvidence : labels.citizenEvidence}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
                 className="w-full h-40 object-cover bg-[#E2E8F0]"
               />
             ) : (

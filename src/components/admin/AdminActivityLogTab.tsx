@@ -116,7 +116,7 @@ export function AdminActivityLogTab({
               type="button"
               disabled={page <= 0 || loading}
               onClick={() => onPageChange(page - 1)}
-              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t4.admin.complaints.prevPage}</span>
@@ -128,7 +128,7 @@ export function AdminActivityLogTab({
               type="button"
               disabled={page + 1 >= totalPages || loading}
               onClick={() => onPageChange(page + 1)}
-              className="min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] disabled:opacity-40 inline-flex items-center gap-1 cursor-pointer"
+              className="min-h-[40px] sm:min-h-[36px] px-3 rounded-lg border border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 cursor-pointer transition-colors"
             >
               <span>{t4.admin.complaints.nextPage}</span>
               <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />

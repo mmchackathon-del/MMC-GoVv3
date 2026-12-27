@@ -79,7 +79,7 @@ export function CityStatusStrip({
                 key={alert.id}
                 type="button"
                 onClick={() => onAlertClick(actionId)}
-                className="inline-flex items-center gap-1.5 text-left hover:underline underline-offset-4 cursor-pointer min-h-[28px]"
+                className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left hover:underline underline-offset-4 cursor-pointer min-h-[36px] sm:min-h-[28px]"
               >
                 <Icon className="w-3.5 h-3.5 text-slate-300 shrink-0" aria-hidden="true" />
                 <span className="font-medium text-white">{alert.title[lang]}:</span>
@@ -104,7 +104,7 @@ export function CityStatusStrip({
                 const v = e.target.value;
                 onWardChange(v === 'all' ? 'all' : Number.parseInt(v, 10));
               }}
-              className="bg-[#192E4D] text-white border border-white/20 rounded px-2 py-1 text-xs font-medium outline-none focus:border-white cursor-pointer min-h-[28px]"
+              className="bg-[#192E4D] text-white border border-white/20 rounded px-2 py-1 text-xs font-medium outline-none focus-visible:outline-white focus:border-white cursor-pointer min-h-[36px] sm:min-h-[28px]"
             >
               <option value="all">{t2.allWards}</option>
               {BUTWAL_WARDS.map((w) => (
@@ -121,7 +121,7 @@ export function CityStatusStrip({
               onClick={() => setNotifOpen((prev) => !prev)}
               aria-expanded={notifOpen}
               aria-label={t2.notificationsBtn}
-              className="inline-flex items-center gap-1.5 bg-[#192E4D] hover:bg-[#233E66] text-white border border-white/20 rounded px-2.5 py-1 text-xs font-semibold cursor-pointer min-h-[28px]"
+              className="inline-flex items-center gap-1.5 bg-[#192E4D] hover:bg-[#233E66] text-white border border-white/20 rounded px-2.5 py-1 text-xs font-semibold cursor-pointer min-h-[36px] sm:min-h-[28px]"
             >
               <Bell className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{t2.notificationsBtn}</span>
@@ -131,13 +131,13 @@ export function CityStatusStrip({
               <div
                 role="region"
                 aria-label={t2.notificationsTitle}
-                className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-auto mt-2 sm:w-80 bg-white text-[#0F172A] border border-[#CBD5E1] rounded-xl shadow-2xl z-50 overflow-hidden"
+                className="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-auto mt-2 sm:w-80 max-h-[70dvh] flex flex-col bg-white text-[#0F172A] border border-[#CBD5E1] rounded-xl shadow-2xl z-50 overflow-hidden"
               >
-                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#DCE2EA]">
+                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#DCE2EA] shrink-0">
                   <p className="text-sm font-bold text-[#0F1E33]">{t2.notificationsTitle}</p>
                   <p className="text-[11px] text-[#526071] mt-0.5">{t2.notificationsDemoNote}</p>
                 </div>
-                <div className="divide-y divide-[#EEF2F6] max-h-72 overflow-y-auto">
+                <div className="divide-y divide-[#EEF2F6] max-h-72 overflow-y-auto flex-1">
                   {recentUpdates.slice(0, 4).map((upd) => (
                     <button
                       key={upd.id}

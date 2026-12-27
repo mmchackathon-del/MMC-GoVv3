@@ -91,12 +91,12 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#DCE2EA]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 lg:gap-3">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-2 lg:gap-3">
         {/* Brand wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0F1E33] whitespace-nowrap shrink-0 flex items-center gap-2 min-h-[44px] cursor-pointer"
+          className="font-display text-[15px] min-[360px]:text-base sm:text-lg font-extrabold tracking-tight text-[#0F1E33] whitespace-nowrap shrink-0 flex items-center gap-1.5 sm:gap-2 min-h-[44px] cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -135,12 +135,12 @@ export function Header({
         </nav>
 
         {/* Compact actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label={t2.utility.searchBtn}
-            className="min-w-[40px] min-h-[40px] sm:min-h-[42px] px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0F1E33] bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#DCE2EA] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-w-[40px] min-h-[44px] min-[360px]:min-w-[44px] sm:min-w-[42px] sm:min-h-[42px] px-2 sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0F1E33] bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#DCE2EA] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="hidden 2xl:inline">{t2.utility.searchBtn}</span>
@@ -150,9 +150,9 @@ export function Header({
             type="button"
             onClick={onToggleLanguage}
             aria-label={`${t.nav.langLabel}: ${lang === 'en' ? t.nav.switchToNepali : t.nav.switchToEnglish}`}
-            className="inline-flex items-center gap-1 min-h-[40px] sm:min-h-[42px] px-2.5 text-xs font-semibold text-[#0F1E33] bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#DCE2EA] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-[42px] px-2 sm:px-2.5 text-xs font-semibold text-[#0F1E33] bg-[#F1F5F9] hover:bg-[#E2E8F0] border border-[#DCE2EA] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Globe className="hidden min-[360px]:block w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{lang === 'en' ? 'नेपाली' : 'EN'}</span>
           </button>
 
@@ -230,7 +230,7 @@ export function Header({
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
-            className="xl:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-[#DCE2EA] text-[#0F1E33] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
+            className="xl:hidden min-w-[40px] min-[360px]:min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-[#DCE2EA] text-[#0F1E33] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" aria-hidden="true" />
@@ -245,7 +245,7 @@ export function Header({
       {mobileMenuOpen && (
         <div
           id="mobile-nav-drawer"
-          className="xl:hidden border-t border-[#DCE2EA] bg-white px-4 pt-3 pb-5 shadow-xl max-h-[82vh] overflow-y-auto"
+          className="xl:hidden border-t border-[#DCE2EA] bg-white px-4 pt-3 pb-5 pb-safe shadow-xl max-h-[82dvh] overflow-y-auto"
         >
           <nav aria-label="Mobile" className="grid grid-cols-1 sm:grid-cols-2 gap-1">
             {NAV_ROUTES.map((route) => {

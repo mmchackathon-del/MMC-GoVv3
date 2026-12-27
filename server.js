@@ -1799,7 +1799,7 @@ function mapUpstreamGuideError(err) {
 }
 
 // server/geminiGuide.ts
-var GEMINI_GUIDE_MODEL = "gemini-helium";
+var GEMINI_GUIDE_MODEL = "gemini-3.5-flash-lite";
 var GEMINI_REQUEST_TIMEOUT_MS = 15e3;
 var DIRECTORY_CACHE_TTL_MS = 5 * 60 * 1e3;
 var cachedBundle = null;
@@ -2203,7 +2203,7 @@ async function generateGuideAnswer(request) {
           input: prompt,
           system_instruction: systemInstruction,
           generation_config: {
-            thinking_level: "low"
+            thinking_level: "minimal"
           },
           response_format: {
             type: "text",

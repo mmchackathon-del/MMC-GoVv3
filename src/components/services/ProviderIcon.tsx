@@ -59,6 +59,9 @@ export function ProviderIcon({
         <img
           src={safeLogo}
           alt={alt}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-contain p-1"
         />

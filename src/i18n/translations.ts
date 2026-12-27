@@ -54,7 +54,6 @@ export interface Translations {
     selectedEmpty: string;
     selectIssuePrompt: string;
     showingCount: string;
-    photoPlaceholderTitle: string;
     approxBadge: string;
     trackThisId: string;
     noFilteredIssues: string;
@@ -234,7 +233,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       langLabel: 'Language',
     },
     statusStrip: {
-      ariaLabel: 'Demonstration city status alerts',
+      ariaLabel: 'City status alerts',
       demoTag: 'Sample status — not live municipal feed',
     },
     hero: {
@@ -243,7 +242,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtext:
         'Report local problems, track municipal responses, and help make every ward of Butwal a better place to live.',
       searchLabel: 'Search services, ward offices, or problems',
-      searchPlaceholder: 'Search a service, ward office, or describe a problem...',
+      searchPlaceholder: 'Search services, wards, or issues...',
       clearSearch: 'Clear search',
       reportCta: 'Report an Issue',
       trackCta: 'Track My Complaint ID',
@@ -284,7 +283,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       selectedEmpty: 'No issue selected',
       selectIssuePrompt: 'Select any marker on the map or item in the list to inspect its demonstration details.',
       showingCount: 'Showing',
-      photoPlaceholderTitle: 'Photo placeholder (public preview)',
       approxBadge: 'Approx. location',
       trackThisId: 'Track full timeline',
       noFilteredIssues: 'No issues match the selected filter right now.',
@@ -526,7 +524,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       langLabel: 'भाषा',
     },
     statusStrip: {
-      ariaLabel: 'नमुना नगर स्थिति सूचनाहरू',
+      ariaLabel: 'नगर स्थिति सूचनाहरू',
       demoTag: 'नमुना स्थिति — प्रत्यक्ष सरकारी डेटा होइन',
     },
     hero: {
@@ -535,7 +533,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       subtext:
         'स्थानीय समस्या रिपोर्ट गर्नुहोस्, नगरपालिकाको प्रगति ट्र्याक गर्नुहोस्, र बुटवलका हरेक वडालाई अझ राम्रो बसोबासयोग्य बनाउन सघाउनुहोस्।',
       searchLabel: 'सेवा, वडा कार्यालय वा समस्या खोज्नुहोस्',
-      searchPlaceholder: 'सेवा, वडा कार्यालय वा समस्या लेखेर खोज्नुहोस्...',
+      searchPlaceholder: 'सेवा, वडा वा समस्या खोज्नुहोस्...',
       clearSearch: 'खोज हटाउनुहोस्',
       reportCta: 'समस्या रिपोर्ट गर्नुहोस्',
       trackCta: 'मेरो गुनासो आईडी ट्र्याक गर्नुहोस्',
@@ -576,7 +574,6 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       selectedEmpty: 'कुनै समस्या छानिएको छैन',
       selectIssuePrompt: 'विस्तृत नमुना जानकारी हेर्न नक्साको चिन्ह वा सूचीको कुनै समस्या छान्नुहोस्।',
       showingCount: 'देखाइएको',
-      photoPlaceholderTitle: 'तस्वीर स्थान (सार्वजनिक पूर्वदृश्य)',
       approxBadge: 'अनुमानित स्थान',
       trackThisId: 'पूरा समयरेखा हेर्नुहोस्',
       noFilteredIssues: 'छानिएको श्रेणीमा हाल कुनै समस्या छैन।',
