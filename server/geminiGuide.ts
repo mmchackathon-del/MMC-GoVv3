@@ -25,7 +25,7 @@ import type {
   ServiceProviderIconKey,
 } from '../src/types/civic';
 
-export const GEMINI_GUIDE_MODEL = 'gemini-helium';
+export const GEMINI_GUIDE_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 
 const DIRECTORY_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -565,7 +565,7 @@ export async function generateGuideAnswer(
           input: prompt,
           system_instruction: systemInstruction,
           generation_config: {
-            thinking_level: 'low',
+            thinking_level: 'minimal',
           },
           response_format: {
             type: 'text',
